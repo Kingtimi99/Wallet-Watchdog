@@ -1,69 +1,178 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useState } from "react";
+import { Check, Eye, Lock, Search, TrendingDown, TriangleAlert } from "lucide-react";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
+import HealthCard from "@/components/HealthCard";
+import Details from "@/components/Details";
+import { analyze } from "@/lib/analyze";
+import { SAMPLES } from "@/lib/samples";
+import { getComfort, type ComfortId, type Holding } from "@/lib/types";
+
+type Loaded = {
+  holdings: Holding[];
+  totalHoldings: number;
+  fetchedAt: string;
+  source: string;
+  sample: boolean;
+  label: string;
+};
+
+function sampleLoaded(id: string): Loaded {
+  const s = SAMPLES.find((x) => x.id === id) ?? SAMPLES[1];
+  return {
+    holdings: s.holdings,
+    totalHoldings: s.holdings.length,
+        fetchedAt: "",
+    source: "Sample data",
+    sample: true,
+    label: s.label,
+  };
+}
 
 export default function Home() {
+  const [address, setAddress] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [comfort, setComfort] = useState<ComfortId>("balanced");
+  const [loaded, setLoaded] = useState<Loaded>(() => sampleLoaded("meme"));
+
+  const analysis = useMemo(
+    () => analyze(loaded.holdings, getComfort(comfort)),
+    [loaded, comfort]
+  );
+
+  async function check() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/wallet?address=${encodeURIComponent(address.trim())}`);
+      const json = await res.json();
+      if (!json.ok) {
+        setError(json.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      setLoaded({
+        holdings: json.holdings,
+        totalHoldings: json.totalHoldings,
+        fetchedAt: json.fetchedAt,
+        source: json.source,
+        sample: false,
+        label: "Your wallet",
+      });
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="wc-wrap">
+      <div className="wc-bar">
+        <div className="wc-brand">
+          <Logo />
+          Wallet Checkup
+        </div>
+        <div className="wc-right">
+          <span className="wc-pill"><Lock size={14} />Read-only. Never touches your funds</span>
+          <ThemeToggle />
+        </div>
+      </div>
+
+      <div className="wc-hero">
+        <div>
+          <h1 className="wc-title">Is your crypto wallet safe? Find out in 10 seconds.</h1>
+          <p className="wc-sub">
+            Paste a wallet address. We will show what you really hold, what could hurt you, and what to ignore, in plain English.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+
+          <div className="wc-field">
+            <Search size={16} style={{ alignSelf: "center", marginLeft: 8, color: "var(--faint)" }} />
+            <input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && !loading && address.trim() && check()}
+              placeholder="Paste a Solana wallet address"
+              aria-label="Solana wallet address"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <button className="wc-cta" onClick={check} disabled={loading || !address.trim()}>
+              {loading ? "Checking..." : "Check wallet"}
+            </button>
+          </div>
+          {error && <div className="wc-err">{error}</div>}
+
+          <div className="wc-chips">
+            Or try an example:
+            {SAMPLES.map((s) => (
+              <button
+                key={s.id}
+                className={`wc-ch ${loaded.sample && loaded.label === s.label ? "on" : ""}`}
+                onClick={() => { setError(null); setLoaded(sampleLoaded(s.id)); }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="wc-trust">
+            <span className="wc-pill"><Check size={14} />No sign-up</span>
+            <span className="wc-pill"><Check size={14} />No jargon</span>
+            <span className="wc-pill"><Check size={14} />Works on any public wallet</span>
+          </div>
         </div>
-      </main>
+
+        {analysis.hasValue ? (
+          <HealthCard analysis={analysis} />
+        ) : (
+          <div className="wc-box">
+            <b>{analysis.headline}</b>
+            <p className="wc-muted">{analysis.summary}</p>
+          </div>
+        )}
+      </div>
+
+      {analysis.hasValue && (
+        <Details
+          analysis={analysis}
+          comfort={comfort}
+          onComfort={setComfort}
+          meta={{
+            source: loaded.source,
+            fetchedAt: loaded.fetchedAt,
+            sample: loaded.sample,
+            analysed: loaded.holdings.length,
+            total: loaded.totalHoldings,
+          }}
+        />
+      )}
+
+      <div className="wc-tiles">
+        <div className="wc-tile">
+          <div className="wc-ib"><Eye size={18} /></div>
+          <b>See the real picture</b>
+          <p>What you hold, explained simply, not a wall of numbers.</p>
+        </div>
+        <div className="wc-tile">
+          <div className="wc-ib"><TriangleAlert size={18} /></div>
+          <b>Spot junk and scams</b>
+          <p>Unknown freebies get flagged so you know what to ignore.</p>
+        </div>
+        <div className="wc-tile">
+          <div className="wc-ib"><TrendingDown size={18} /></div>
+          <b>Test a bad day</b>
+          <p>Drag a slider and see what a price drop would do to you.</p>
+        </div>
+      </div>
+
+      <div className="wc-foot">
+        <span>
+          {loaded.sample ? "Showing sample data." : "Showing live data."} Prices and trading data by{" "}
+          <a href="https://www.coingecko.com" style={{ textDecoration: "underline" }}>CoinGecko</a>.
+        </span>
+        <span>Not financial advice.</span>
+      </div>
     </div>
   );
 }
