@@ -1,36 +1,195 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wallet Checkup
 
-## Getting Started
+**A plain-English health check for any Solana wallet.** Paste a public wallet address and see what it holds, what you could really sell it for, which red flags it has, and what to fix first. It's read-only, needs no sign-up, and every number shows where it came from.
 
-First, run the development server:
+Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer Apps** track.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+<!--
+  After deploying, put the links here so judges see them first:
+  **Live demo:** https://your-app.vercel.app · **Demo video:** https://...
+-->
+
+![The first screen: a meme-coin wallet scores 30 out of 100, "At risk". Selling everything today would likely bring about $21,806, not the $35,679 on screen.](docs/screenshots/1-health-check.png)
+
+## Why
+
+A wallet app shows one big number: everything you hold, priced at today's price. That number assumes you could sell it all without moving the price. For small coins you can't. In the meme-coin example above (saved from the live CoinGecko API on 9 Dec 2026), the screen says **$35,679**, but selling everything at once would likely bring about **$21,806**. Only about $43,000 is waiting to buy its main coin.
+
+Beginners also can't easily tell a copycat "USDC" from the real one, or know that someone can still freeze a coin they hold. Wallet Checkup turns all of this into a score, a few plain sentences and a short list of fixes. Nobody has to connect a wallet.
+
+## Try it in 10 seconds
+
+1. Open the live demo. It starts on a **real meme-coin wallet**, so you see a full result before typing anything.
+2. Click **Staked-SOL saver** or **Big mixed wallet** to compare two very different real wallets.
+3. Paste any Solana wallet address and press **Check wallet** for a live check. It takes a few seconds.
+4. Switch to **For a treasury** to test the wallet against a policy and download a dated audit report.
+
+The three examples are real wallets, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key.
+
+## What you get
+
+### For me: the personal check
+
+- **A health score out of 100**: Healthy (75 and up), Needs attention (50 to 74) or At risk (under 50). It's made of five parts, and you can see each one.
+- **"If you sold everything today"**: the cash you'd likely get, next to the value on screen, and which coins lose the difference.
+- **Red flags in plain words**: copycats of famous coins, honeypots, coins nobody is buying, coins someone can freeze or create more of, and coins still on their launchpad.
+- **A bad-day slider** ("if prices fell 30%…") and the **worst real day of the last 90**, replayed on what the wallet holds today.
+- **Top fixes**, each one tied to the rule it fixes.
+- **Your own rules**: pick Play it safe, Balanced or I take risks, or set your own limits. Each rule passes or fails and shows its evidence.
+- **Since your last check**: check a wallet again and it shows what changed. This history stays in your browser.
+
+![What it's really worth: a big mixed wallet shows $18,527,161 on screen, but selling everything today would likely bring $16,200,900. Bars show where the money gets lost, coin by coin, with a safe sale size for each.](docs/screenshots/2-really-worth.png)
+
+### For a treasury: DAOs, teams and funds
+
+- **Policy check**: start from the Conservative or Growth preset, or set your own limits. Add your monthly spending to see how many months the dollar coins cover.
+- **Pass, Fail or Can't tell** for each rule, with the evidence behind it and a fix. When data is missing the rule says "Can't tell" instead of guessing.
+- **A dated audit report**: download a Markdown report plus a JSON evidence file. The evidence file holds every finding and the CoinGecko data behind it. Its SHA-256 fingerprint appears on screen and in the report, so anyone can check that the file wasn't edited. You can also print the report or save it as a PDF.
+- **A share link** that reopens the same wallet, policy and spending.
+
+![Treasury mode in the dark theme: a Growth treasury policy with $250,000 of monthly spending. 3 rules pass and 6 fail, each with its evidence and a fix.](docs/screenshots/3-treasury-audit.png)
+
+### Every number shows its source
+
+Each figure has a small ⓘ next to it that names the CoinGecko endpoint it came from and when it was fetched. Every result ends with a full list of its sources. No AI writes anything: rules build every sentence from the numbers, so nothing is made up and no AI key is needed.
+
+**Tap any coin** to see who is buying it: each trading pool, with how much SOL or dollar coins it holds. You also get the biggest sale that keeps the price slide under 1%, a 90-day price chart and the coin's safety facts.
+
+![One coin up close: about $65,262 is waiting to buy ZBCN across 6 pools, so selling all $1,095,478 at once would bring about $61,592. Selling $659 or less at a time keeps each sale's slide under 1%. A 90-day price chart and safety facts sit alongside.](docs/screenshots/4-coin-detail.png)
+
+It also works on phones, has a dark mode and works with a keyboard. Every chart can also be read as a table.
+
+## How CoinGecko API is used
+
+All data comes from the CoinGecko API, called only from server code. A full check makes about 20 to 40 calls, and fewer when the coins are already cached.
+
+| What we need | Endpoint | Kept for |
+|---|---|---|
+| What the wallet holds, with prices and values | `GET /onchain/wallets/{address}/balances?networks=solana&per_page=100` | 2 min |
+| Each coin's trading pools | `GET /onchain/networks/solana/tokens/{mint}/pools` | 10 min |
+| How much SOL or dollar coins each pool holds | `GET /onchain/networks/solana/pools/multi/{pools}?include_composition=true` (up to 50 pools a call) | 10 min |
+| Safety facts: freeze and mint powers, honeypot check, holders, launchpad status, trust score | `GET /onchain/networks/solana/tokens/{mint}/info` | 30 min |
+| Market cap rank and 24-hour trading across all exchanges | `GET /coins/markets?vs_currency=usd&ids=…` | 5 min |
+| 90-day prices for coins CoinGecko lists | `GET /coins/{id}/market_chart?vs_currency=usd&days=90&interval=daily` | 60 min |
+| 90-day prices for coins it doesn't list | `GET /onchain/networks/solana/tokens/{mint}/ohlcv/day?limit=91&include_empty_intervals=true` | 60 min |
+
+How it's wired:
+
+- **One file talks to CoinGecko**: [`src/lib/server/coingecko.ts`](src/lib/server/coingecko.ts). It calls `https://pro-api.coingecko.com/api/v3` with the `x-cg-pro-api-key` header. The key comes from `COINGECKO_API_KEY` on the server and is never logged, returned or sent to the browser.
+- **Every answer is tagged** with its endpoint and the time it was fetched. Cached answers keep their original time, so a source tag never makes data look fresher than it is.
+- **Gentle on the API**: at most 8 calls at once, one retry after a rate limit or server error, a 9-second timeout, finished reports kept for 2 minutes, at most 8 fresh checks a minute per visitor, and one shared set of calls when two people check the same wallet.
+- **Prices arrive with the balances**, so there's no separate price call. Price history for listed coins comes from CoinGecko's prices across all exchanges. On-chain charts follow a coin's busiest pool, and that can be faked, so they're only used for coins CoinGecko doesn't list.
+- **Plan**: the wallet balances endpoint needs the Analyst plan or higher. Without a key, the example wallets still work and live checks explain that they're switched off.
+
+## How Solana is used
+
+- **Reads a Solana wallet's holdings**: native SOL and every SPL token account, through CoinGecko's on-chain wallet endpoint, with Solana asked for in its own call. Native SOL and wrapped SOL show as one line, because they're the same money.
+- **Knows coins by their address (mint), never by name**: 5 dollar coins (USDC, USDT, PYUSD, USDS, USDG) and 9 staked-SOL tokens (JitoSOL, JupSOL, mSOL, bSOL, INF, hSOL, dSOL, vSOL, bonkSOL), each checked against CoinGecko's on-chain data. Staked SOL counts as SOL, because it can be swapped back through its staking pool.
+- **Measures who is buying in Solana trading pools** (Orca, Raydium, Meteora and others). A pool only counts as a way out when its other side is SOL, staked SOL or a dollar coin. This also rules out fake pools where a junk coin's price is pumped up to make the pool look huge.
+- **Checks Solana token powers**: whether a coin's freeze authority or mint authority is still active, meaning someone can freeze your coins or create more of them.
+- **Spots launchpad coins** that haven't graduated to a real pool yet, and **copycats**: tokens that use a famous ticker like USDC, WIF or JUP from any address other than the real one.
+- **Dates each coin** by its oldest Solana pool, and links every wallet and coin to Solscan.
+- **Stays read-only**: no wallet connection, no signing and no transactions. A public address is all it needs.
+
+## How the numbers are worked out
+
+### What you could really sell it for
+
+For each coin we add up the SOL and dollar coins waiting to buy it in its biggest Solana pools (up to 6). Then we treat that money as one simple pool:
+
+```
+cash from selling it all = B × V / (B + V)
+price slide              = V / (B + V)
+safe sale size           = B / 99      (the biggest sale with a slide of 1% or less)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Here **V** is the dollar value you're selling and **B** is the money waiting to buy it. This is the standard x × y = k pool formula, written in dollars. Small sales barely move the price. Selling as much as the pool holds loses half.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Worked example**, using WEN in the meme-coin example wallet. The wallet holds **$32,221** of WEN, and about **$43,006** is waiting to buy it across 6 pools. Selling it all at once brings 43,006 × 32,221 / (43,006 + 32,221) ≈ **$18,420**, a **42.8%** slide. Selling **$434** or less at a time keeps each sale's slide at 1% or less.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Dollar coins count as cash, and SOL and staked SOL count at full value. A coin is **Easy** to sell when selling all of it at once slides less than 2%. It gets **Some slide** under 10%. It's **Hard** to sell at 10% or more, and shows **No buyers** when nobody is buying.
 
-## Learn More
+### The health score
 
-To learn more about Next.js, take a look at the following resources:
+| Part | Points | Full points when… | Zero points when… |
+|---|---|---|---|
+| Easy to cash out | 30 | selling everything at once loses nothing | it would lose 25% or more |
+| Not all in one coin | 20 | the biggest coin is 30% of the wallet or less | it's 90% or more |
+| Steady money cushion | 15 | 25% or more is in dollar coins | nothing is |
+| No red-flag coins | 30 | no coin has a red flag | 40% or more of the value has one |
+| No junk tokens | 5 | there are no spam or dust tokens | there are 40 or more |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Points scale evenly between the two ends. SOL and staked SOL count as one coin, because they rise and fall together. Dollar coins never count as the "biggest coin".
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Red flags**, which cost points: a copycat, a honeypot warning, no buyers, still on its launchpad, and a freeze or mint power that's still active. For established coins (top 500 by market cap on CoinGecko), freeze and mint powers are only notes. **Notes**, which are shown but cost nothing: a coin under 30 days old, a small coin whose 10 biggest wallets hold half or more of it, a creator holding 5% or more, a GeckoTerminal trust score under 25, and far more sellers than buyers in the last 24 hours.
 
-## Deploy on Vercel
+### The worst real day
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+We take each day's price change over the last 90 days for SOL and the 6 largest other coins. We weight those changes by what the wallet holds today, with dollar coins staying flat, and report the worst day. Days when less than 60% of the wallet has price data are skipped.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Limits, stated plainly
+
+- **Only Solana pools are counted.** Many established coins also trade on big exchanges. The app says when that matters (for example "ZBCN, RENDER, TRUMP, JUP, PUMP and 6 more also trade on big exchanges"), but it doesn't count that trading, so those estimates lean cautious.
+- **The pool math is a cautious estimate.** Pools that concentrate money near the current price can do better for small sales, and trading fees aren't included.
+- **The 12 largest coins get the close look** (pools, safety facts, market data), and the 6 largest also get price history. Smaller coins count at their screen value, and the result says so.
+- **Up to 100 token accounts** are read, most valuable first.
+- **Holder numbers are in beta at CoinGecko**, so they're ignored when they're more than 30 days old.
+- **It's a snapshot in time.** Prices and pools keep moving. This is not financial advice.
+
+## Run it yourself
+
+You need Node.js 20.9 or newer.
+
+```bash
+git clone <this repo>
+cd treasury-watchdog
+npm install
+cp .env.example .env.local    # on Windows: copy .env.example .env.local
+# put your CoinGecko API key in .env.local
+npm run dev
+```
+
+Then open http://localhost:3000. The example wallets work without a key. Live checks need `COINGECKO_API_KEY` from a plan that includes the wallet balances endpoint (Analyst or higher).
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app locally |
+| `npm test` | Runs the unit tests: sell-price math, score, rules, audit report, history |
+| `npm run lint` | Checks the code style |
+| `npm run build` | Makes the production build |
+| `npm run snapshot` | Re-saves the three example wallets from the live API (needs the app running with a key; pass another address, like `npm run snapshot -- http://localhost:3001`, if it isn't on port 3000) |
+
+**Deploy**: import the repo on Vercel, add `COINGECKO_API_KEY` as an environment variable, and deploy. Nothing else is needed.
+
+## Project structure
+
+```
+src/
+  app/page.tsx               page shell: header, footer, CoinGecko attribution
+  app/api/wallet/route.ts    the only API route: checks the address, limits visitors, builds the report
+  lib/server/coingecko.ts    the only code that talks to CoinGecko: key, cache, retries, source tags
+  lib/server/buildReport.ts  gathers balances, pools, safety facts and prices into one report
+  lib/analyze.ts             score, red flags, sell estimates, worst day (runs in the browser)
+  lib/exit.ts                the sell-price math
+  lib/policy.ts              rules, presets and share codes
+  lib/audit.ts               the audit report (Markdown) and evidence file (JSON)
+  lib/tokens.ts              known Solana addresses: dollar coins, staked SOL, famous tickers
+  lib/history.ts             "since your last check", stored in your browser
+  lib/__tests__/             unit tests
+  components/                the screens
+public/samples/              the three example wallets, saved from the live API
+scripts/snapshot.mjs         re-saves those examples
+```
+
+## Privacy and safety
+
+- **Read-only.** It never connects to a wallet, never asks for a seed phrase and can't move funds.
+- **The API key stays on the server.** The browser only talks to this app (its `/api/wallet` route and the saved examples), never to CoinGecko directly.
+- **No accounts and no tracking.** Your recent checks are kept in your browser's local storage, and **Forget** clears them. The server has no database. It only holds recent reports (reused for 2 minutes) and visitor counts (for the rate limit) in memory, and a server restart wipes them.
+- The wallet address you check is sent to CoinGecko to look it up.
+
+## Credits
+
+Data powered by [CoinGecko API](https://www.coingecko.com/en/api), including on-chain data from [GeckoTerminal](https://www.geckoterminal.com). Wallet Checkup is not financial advice.
+
+Built from scratch for the Long Tail hackathon (CoinGecko API × Superteam). First commit: 3 Dec 2026.

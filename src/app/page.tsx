@@ -21,7 +21,7 @@ function HeroPlaceholder() {
         <div className="wc-field" aria-hidden="true">
           <Search size={16} className="wc-field-i" />
           <input disabled placeholder="Paste a Solana wallet address" />
-          <button className="wc-cta" type="button" disabled>Check wallet</button>
+          <button className="wc-cta" type="button" tabIndex={-1}>Check wallet</button>
         </div>
         <div className="wc-trust">
           <span className="wc-pill"><Lock size={13} aria-hidden="true" />Read-only: no wallet connection</span>

@@ -174,6 +174,10 @@ export default function App() {
   };
   const submit = () => {
     const address = input.trim();
+    if (!address) {
+      setInputError("Paste a Solana wallet address first, or try one of the real wallets below.");
+      return;
+    }
     if (!ADDRESS.test(address)) {
       setInputError("That doesn't look like a Solana wallet address. It should be 32 to 44 letters and numbers, like the examples below.");
       return;
@@ -236,7 +240,7 @@ export default function App() {
               value={input} onChange={(e) => setInput(e.target.value)} placeholder="Paste a Solana wallet address"
               aria-label="Solana wallet address" spellCheck={false} autoComplete="off" autoCapitalize="off"
             />
-            <button className="wc-cta" type="submit" disabled={liveBusy || !input.trim()}>
+            <button className="wc-cta" type="submit" disabled={liveBusy}>
               {liveBusy ? "Checking…" : "Check wallet"}
             </button>
           </form>
