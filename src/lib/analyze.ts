@@ -1,163 +1,521 @@
-import { STABLE_ADDRESSES } from "./normalize";
-import type { Comfort, Holding, Sellability } from "./types";
+import { proceeds, safeChunk, slidePct } from "./exit";
+import { pct, plural, usd } from "./format";
+import { copycatOf, shortAddress } from "./tokens";
+import type { ExitData, Holding, PriceHistory, SourceId, WalletReport } from "./types";
 
-export type Concern = {
-  id: string;
-  level: "bad" | "note";
-  title: string;
-  text: string;
-  tip: string;
+// Turns a WalletReport into plain-English findings. Pure functions only: no fetching, no
+// randomness, so the same report always gives the same answer (and it's easy to test).
+
+const DAY = 86_400;
+const TINY_USD = 1; // below this a holding is dust
+const ESTABLISHED_RANK = 500; // CoinGecko market-cap rank that counts as an established coin
+
+export type Level = "bad" | "note";
+export type Evidence = { label: string; value: string; src?: SourceId[] };
+export type FlagId =
+  | "copycat" | "honeypot" | "no-buyers" | "launchpad" | "freeze" | "mint"
+  | "young" | "whales" | "dev" | "low-trust" | "selling";
+export type Flag = { id: FlagId; level: Level; title: string; text: string; evidence: Evidence[]; fix?: string };
+
+export type ExitBasis = "cash" | "deep" | "pools" | "none" | "unknown";
+export type ExitEstimate = {
+  basis: ExitBasis;
+  proceedsUsd: number | null; // what selling it all at once would likely bring
+  slidePct: number | null; // how far below the screen price that is
+  buyerUsd: number | null; // SOL + dollar coins waiting to buy it
+  safeChunkUsd: number | null; // biggest single sale that keeps the slide under 1%
+  note: string;
+  src: SourceId[];
+};
+export type Sellability = "easy" | "some" | "hard" | "none" | "unknown";
+
+export type Trend = {
+  change30dPct: number | null;
+  change90dPct: number | null;
+  worstDay: { date: string; pct: number } | null;
+  src: SourceId;
 };
 
-export type MainRow = {
-  symbol: string;
-  name: string;
-  valueUsd: number;
+export type Row = {
+  h: Holding;
+  value: number;
   pct: number;
-  sellability: Sellability;
-  steady: boolean;
+  group: "USD" | "SOL" | "token";
+  exit: ExitEstimate;
+  sell: Sellability;
+  flags: Flag[];
+  ageDays: number | null;
+  trend: Trend | null;
+  established: boolean;
 };
+
+export type Exposure = { key: string; label: string; value: number; pct: number; symbols: string[] };
+
+export type ScorePartId = "cashout" | "spread" | "cushion" | "safety" | "clutter";
+export type ScorePart = { id: ScorePartId; label: string; points: number; max: number; why: string; src: SourceId[] };
+
+export type BadDay = {
+  date: string; // the UTC day it happened (YYYY-MM-DD)
+  lossPct: number; // what this wallet, as it is today, would have lost that day
+  lossUsd: number;
+  coveragePct: number; // share of the value we had price history for
+  typicalPct: number; // a normal day's move, for context
+  days: number; // how many days we compared
+  movers: { symbol: string; pct: number }[];
+  src: SourceId[];
+};
+
+export type Status = "healthy" | "attention" | "risk";
 
 export type Analysis = {
   hasValue: boolean;
-  totalUsd: number;
-  steadyUsd: number;
-  steadyPct: number;
-  biggest: { symbol: string; pct: number; steady: boolean } | null;
+  screenUsd: number;
+  cashOutUsd: number;
+  haircutUsd: number;
+  haircutPct: number;
+  unknownExitUsd: number;
+  stableUsd: number;
+  stablePct: number;
+  solUsd: number;
+  rows: Row[]; // holdings worth $1 or more, biggest first
+  tiny: { count: number; usd: number };
+  unpriced: number;
+  exposures: Exposure[];
+  biggest: Exposure | null; // largest exposure that isn't dollar coins
+  hardUsd: number;
   hardPct: number;
-  main: MainRow[];
-  tinyCount: number;
-  tinyUsd: number;
-  unknownCount: number;
-  concerns: Concern[];
-  status: "healthy" | "attention" | "risk";
+  riskyUsd: number; // value in coins with at least one red flag
+  riskyPct: number;
+  youngUsd: number;
+  youngPct: number;
+  uncheckedSafetyPct: number; // share of value in coins we couldn't safety-check
+  score: number;
+  parts: ScorePart[];
+  status: Status;
   headline: string;
   summary: string;
-  health: number;
+  badDay: BadDay | null;
+  balancesSrc: SourceId;
 };
 
-export function sellability(h: Holding): Sellability {
-  if (h.valueUsd === null || h.reserveUsd === null || h.reserveUsd <= 0) return "unknown";
-  if (h.reserveUsd < 10_000) return "hard";
-  const ratio = h.valueUsd / h.reserveUsd;
-  if (ratio > 0.05) return "hard";
-  if (ratio > 0.01) return "moderate";
-  return "easy";
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+const money = (n: number) => usd(n, { compact: n >= 10_000_000 });
+
+/** "WEN, WIF ×2, ZEUS": names in order, repeats counted (copycats often share a ticker). */
+export function nameList(symbols: string[], max = 4): string {
+  const counts = new Map<string, number>();
+  for (const s of symbols) counts.set(s, (counts.get(s) ?? 0) + 1);
+  const names = [...counts.entries()].map(([s, n]) => (n > 1 ? `${s} ×${n}` : s));
+  return names.length > max ? `${names.slice(0, max).join(", ")} and ${names.length - max} more` : names.join(", ");
 }
+const isoDay = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
 
-export function badDay(a: Analysis, dropPct: number) {
-  const loss = ((a.totalUsd - a.steadyUsd) * dropPct) / 100;
-  return { loss, left: a.totalUsd - loss };
-}
+// ---------- per-coin pieces ----------
 
-export function analyze(holdings: Holding[], comfort: Comfort): Analysis {
-  const priced = holdings.filter((h) => (h.valueUsd ?? 0) > 0);
-  const unknownCount = holdings.filter((h) => h.valueUsd === null).length;
-  const totalUsd = priced.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
-
-  if (totalUsd <= 0) {
+export function estimateExit(h: Holding, value: number, report: WalletReport): ExitEstimate {
+  const base = { buyerUsd: null, safeChunkUsd: null };
+  if (h.kind === "stable") {
+    return { ...base, basis: "cash", proceedsUsd: value, slidePct: 0, note: "A dollar coin: already as good as cash.", src: [h.src] };
+  }
+  if (h.kind === "sol" || h.kind === "staked-sol") {
+    const m = report.solMarket;
+    const why =
+      h.kind === "staked-sol"
+        ? "Staked SOL can be swapped back to SOL through its staking pool, so we count it at full value, like SOL."
+        : m?.volume24hUsd
+          ? `SOL trades about ${usd(m.volume24hUsd, { compact: true })} a day across exchanges, so we count it at full value.`
+          : "SOL is one of the most traded coins, so we count it at full value.";
+    return { ...base, basis: "deep", proceedsUsd: value, slidePct: 0, note: why, src: m ? [h.src, m.src] : [h.src] };
+  }
+  const e: ExitData | null | undefined = h.exit;
+  if (e === undefined) {
+    return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "Not checked: we look closely at the largest coins only.", src: [h.src] };
+  }
+  if (e === null) {
+    return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "We couldn't load its trading pools.", src: [h.src] };
+  }
+  if (e.pools.length === 0) {
+    if (e.unreadPools > 0) {
+      return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "Its trading pools couldn't be read right now.", src: [h.src, ...e.src] };
+    }
     return {
-      hasValue: false, totalUsd: 0, steadyUsd: 0, steadyPct: 0, biggest: null, hardPct: 0,
-      main: [], tinyCount: 0, tinyUsd: 0, unknownCount, concerns: [], status: "risk",
-      headline: "We couldn't find any priced coins",
-      summary: "Nothing in this wallet has a market price, so there is nothing to check.",
-      health: 0.1,
+      buyerUsd: 0, safeChunkUsd: 0, basis: "none", proceedsUsd: 0, slidePct: 100,
+      note: "We found no trading pools where SOL or dollar coins are waiting to buy it.", src: [h.src, ...e.src],
+    };
+  }
+  const buyer = sum(e.pools.map((p) => p.buyerUsd));
+  return {
+    basis: "pools",
+    buyerUsd: buyer,
+    proceedsUsd: proceeds(value, buyer),
+    slidePct: slidePct(value, buyer),
+    safeChunkUsd: safeChunk(buyer, 1),
+    note: `About ${usd(buyer)} in SOL and dollar coins is waiting to buy it across ${plural(e.pools.length, "pool")}.`,
+    src: [h.src, ...e.src],
+  };
+}
+
+export function sellabilityOf(exit: ExitEstimate): Sellability {
+  if (exit.basis === "cash" || exit.basis === "deep") return "easy";
+  if (exit.basis === "none") return "none";
+  if (exit.basis === "unknown" || exit.slidePct === null) return "unknown";
+  if (exit.slidePct < 2) return "easy";
+  if (exit.slidePct < 10) return "some";
+  return "hard";
+}
+
+export function trendOf(hist: PriceHistory | null | undefined): Trend | null {
+  if (!hist || hist.closes.length < 2) return null;
+  const c = hist.closes;
+  const last = c[c.length - 1];
+  const before = (days: number) => {
+    const target = last[0] - days * DAY;
+    let best: [number, number] | null = null;
+    for (const p of c) if (p[0] <= target) best = p;
+    return best;
+  };
+  const p30 = before(30);
+  const span = (last[0] - c[0][0]) / DAY;
+  let worst: { date: string; pct: number } | null = null;
+  for (let i = 1; i < c.length; i++) {
+    if (c[i][0] - c[i - 1][0] !== DAY) continue; // only whole, back-to-back days
+    const r = (c[i][1] / c[i - 1][1] - 1) * 100;
+    if (!worst || r < worst.pct) worst = { date: isoDay(c[i - 1][0]), pct: r };
+  }
+  return {
+    change30dPct: p30 ? (last[1] / p30[1] - 1) * 100 : null,
+    change90dPct: span >= 80 ? (last[1] / c[0][1] - 1) * 100 : null,
+    worstDay: worst && worst.pct < 0 ? worst : null,
+    src: hist.src,
+  };
+}
+
+function ageInDays(iso: string | null | undefined, nowMs: number): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? Math.max(0, Math.floor((nowMs - t) / 86_400_000)) : null;
+}
+
+export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null, established: boolean): Flag[] {
+  if (h.kind !== "token") return [];
+  const flags: Flag[] = [];
+  const s = h.safety;
+  const sym = h.symbol;
+
+  const famous = copycatOf(h.address, h.symbol, h.coingeckoId);
+  if (famous) {
+    flags.push({
+      id: "copycat", level: "bad", title: `Not the real ${famous}`,
+      text: `This coin uses the ${sym} ticker but it isn't ${famous}. It's a different coin with its own, much smaller market, so its price and any links attached to it can't be trusted.`,
+      fix: `Copycats aren't worth what the real ${famous} is. Don't count them as ${famous}, and never open links or websites that come with them.`,
+      evidence: [
+        { label: "Token address", value: shortAddress(h.address), src: [h.src] },
+        { label: "Listed on CoinGecko", value: h.coingeckoId ? `yes (${h.coingeckoId})` : "no", src: [h.src] },
+      ],
+    });
+  }
+  if (s?.honeypot === true) {
+    flags.push({
+      id: "honeypot", level: "bad", title: "Flagged as a honeypot",
+      text: "CoinGecko flags this coin as a honeypot: people can buy it but may not be able to sell it.",
+      fix: "Honeypots may never be sellable. Don't buy more, and never open links that come with them.",
+      evidence: [{ label: "Honeypot check", value: "flagged", src: [s.src] }],
+    });
+  }
+  if (exit.basis === "none") {
+    flags.push({
+      id: "no-buyers", level: "bad", title: "No buyers found",
+      text: "We found no trading pools where SOL or dollar coins are waiting to buy this coin, so selling it may not be possible.",
+      fix: "With nobody buying, count it as worth nothing for now.",
+      evidence: [
+        { label: "Pools listed by CoinGecko", value: String(h.exit?.poolsSeen ?? 0), src: exit.src },
+        { label: "Pools paired with SOL or dollar coins", value: "0", src: exit.src },
+      ],
+    });
+  }
+  // (Established coins are skipped: a top-500 coin with deep pools isn't really on a launchpad,
+  // whatever the metadata says.)
+  if (s?.launchpadDone === false && !established) {
+    flags.push({
+      id: "launchpad", level: "bad", title: "Still on its launchpad",
+      text: "This coin hasn't graduated from its launchpad to open trading yet. Most launchpad coins never do, and their prices are fragile.",
+      fix: "Most launchpad coins never graduate. Keep them small, like a lottery ticket.",
+      evidence: [{ label: "Launchpad finished", value: "no", src: [s.src] }],
+    });
+  }
+  if (s?.freezeAuthority === "yes") {
+    flags.push({
+      id: "freeze", level: established ? "note" : "bad", title: "Can be frozen",
+      text: established
+        ? "Someone still holds the power to freeze this coin in wallets. Some big projects keep it for legal reasons, but it means coins can be frozen."
+        : "Someone still holds the power to freeze this coin in your wallet. If they use it, you can't sell or move it.",
+      evidence: [{ label: "Freeze authority", value: "still active", src: [s.src] }],
+    });
+  }
+  if (s?.mintAuthority === "yes") {
+    flags.push({
+      id: "mint", level: established ? "note" : "bad", title: "More can be created",
+      text: "Someone can still create more of this coin. A flood of new coins can push the price down.",
+      evidence: [{ label: "Mint authority", value: "still active", src: [s.src] }],
+    });
+  }
+  if (ageDays !== null && ageDays < 30) {
+    flags.push({
+      id: "young", level: "note", title: ageDays < 2 ? "Brand new" : `Only ${ageDays} days old`,
+      text: "Its first trading pool appeared very recently. Brand-new coins swing wildly and many fade fast.",
+      evidence: [{ label: "Oldest pool created", value: h.exit?.oldestPoolAt?.slice(0, 10) ?? "—", src: h.exit?.src }],
+    });
+  }
+  if (s && s.top10Pct !== null && s.top10Pct >= 50 && !established) {
+    flags.push({
+      id: "whales", level: "note", title: `Top 10 wallets hold ${pct(s.top10Pct)}`,
+      text: "A few wallets own most of this coin (some may be exchanges or the project itself). If they sell, the price can drop fast.",
+      evidence: [{ label: "Supply held by the 10 biggest wallets", value: pct(s.top10Pct, 1), src: [s.src] }],
+    });
+  }
+  if (s && s.devPct !== null && s.devPct >= 5) {
+    flags.push({
+      id: "dev", level: "note", title: `Creator holds ${pct(s.devPct)}`,
+      text: "The creator's wallet still holds a big slice. A creator selling is a common way small coins crash.",
+      evidence: [{ label: "Creator's share of supply", value: pct(s.devPct, 1), src: [s.src] }],
+    });
+  }
+  if (s && s.gtScore !== null && s.gtScore < 25) {
+    flags.push({
+      id: "low-trust", level: "note", title: `Low trust score (${Math.round(s.gtScore)}/100)`,
+      text: "GeckoTerminal's trust score looks at a coin's pools, trading, age, info and holders. This one scores low.",
+      evidence: [{ label: "GeckoTerminal score", value: `${Math.round(s.gtScore)}/100`, src: [s.src] }],
+    });
+  }
+  const pools = h.exit?.pools ?? [];
+  const buys = sum(pools.map((p) => p.buys24h ?? 0));
+  const sells = sum(pools.map((p) => p.sells24h ?? 0));
+  if (sells >= 50 && sells > buys * 1.5) {
+    flags.push({
+      id: "selling", level: "note", title: "More sellers than buyers today",
+      text: `In its main pools over the last 24 hours there were ${sells.toLocaleString("en-US")} sells and only ${buys.toLocaleString("en-US")} buys.`,
+      evidence: [{ label: "24h sells vs buys", value: `${sells} vs ${buys}`, src: [...new Set(pools.map((p) => p.src))] }],
+    });
+  }
+  return flags;
+}
+
+// ---------- whole-wallet pieces ----------
+
+/** Replays every day of the last ~90 on today's holdings and returns the worst one. */
+export function replayWorstDay(rows: { h: Holding; value: number; group: Row["group"] }[], total: number, report: WalletReport): BadDay | null {
+  if (total <= 0) return null;
+  type Series = { w: number; symbol: string; ret: Map<string, number>; src: SourceId };
+  const returns = (hist: PriceHistory) => {
+    const m = new Map<string, number>();
+    const c = hist.closes;
+    for (let i = 1; i < c.length; i++) {
+      if (c[i][0] - c[i - 1][0] === DAY) m.set(isoDay(c[i - 1][0]), c[i][1] / c[i - 1][1] - 1);
+    }
+    return m;
+  };
+  let stableW = 0;
+  let solW = 0;
+  const series: Series[] = [];
+  for (const r of rows) {
+    const w = r.value / total;
+    if (r.group === "USD") stableW += w;
+    else if (r.group === "SOL") solW += w;
+    else if (r.h.history) series.push({ w, symbol: r.h.symbol, ret: returns(r.h.history), src: r.h.history.src });
+  }
+  if (solW > 0 && report.solHistory) {
+    series.push({ w: solW, symbol: "SOL", ret: returns(report.solHistory), src: report.solHistory.src });
+  }
+  if (series.length === 0) return null;
+
+  const dates = [...new Set(series.flatMap((s) => [...s.ret.keys()]))].sort();
+  const daily: { date: string; r: number; cover: number }[] = [];
+  for (const date of dates) {
+    let r = 0;
+    let cover = stableW;
+    for (const s of series) {
+      const x = s.ret.get(date);
+      if (x !== undefined) {
+        r += s.w * x;
+        cover += s.w;
+      }
+    }
+    if (cover >= 0.6) daily.push({ date, r, cover });
+  }
+  if (daily.length === 0) return null;
+  const worst = daily.reduce((a, b) => (b.r < a.r ? b : a));
+  if (worst.r >= 0) return null;
+  const moves = daily.map((d) => Math.abs(d.r)).sort((a, b) => a - b);
+  const median = moves[Math.floor(moves.length / 2)];
+  const movers = series
+    .filter((s) => s.ret.has(worst.date))
+    .map((s) => ({ symbol: s.symbol, pct: (s.ret.get(worst.date) ?? 0) * 100, hit: s.w * (s.ret.get(worst.date) ?? 0) }))
+    .sort((a, b) => a.hit - b.hit)
+    .slice(0, 3)
+    .map(({ symbol, pct }) => ({ symbol, pct }));
+  return {
+    date: worst.date,
+    lossPct: -worst.r * 100,
+    lossUsd: -worst.r * total,
+    coveragePct: worst.cover * 100,
+    typicalPct: median * 100,
+    days: daily.length,
+    movers,
+    src: series.map((s) => s.src),
+  };
+}
+
+function exposuresOf(rows: Row[], total: number): Exposure[] {
+  const groups = new Map<string, Exposure>();
+  for (const r of rows) {
+    const key = r.group === "token" ? r.h.address : r.group;
+    const label = r.group === "USD" ? "Dollar coins" : r.group === "SOL" ? "SOL & staked SOL" : r.h.symbol;
+    const g = groups.get(key) ?? { key, label, value: 0, pct: 0, symbols: [] };
+    g.value += r.value;
+    g.symbols.push(r.h.symbol);
+    groups.set(key, g);
+  }
+  return [...groups.values()].map((g) => ({ ...g, pct: (g.value / total) * 100 })).sort((a, b) => b.value - a.value);
+}
+
+const EMPTY_PARTS: ScorePart[] = [];
+
+export function analyze(report: WalletReport, nowMs: number = Date.parse(report.fetchedAt) || Date.now()): Analysis {
+  const priced = report.holdings.filter((h) => (h.valueUsd ?? 0) > 0);
+  const unpriced = report.holdings.filter((h) => h.valueUsd === null).length;
+  const screenUsd = sum(priced.map((h) => h.valueUsd as number));
+  const balancesSrc = report.holdings[0]?.src ?? report.sources[0]?.id ?? "";
+
+  if (screenUsd <= 0) {
+    return {
+      hasValue: false, screenUsd: 0, cashOutUsd: 0, haircutUsd: 0, haircutPct: 0, unknownExitUsd: 0,
+      stableUsd: 0, stablePct: 0, solUsd: 0, rows: [], tiny: { count: 0, usd: 0 }, unpriced,
+      exposures: [], biggest: null, hardUsd: 0, hardPct: 0, riskyUsd: 0, riskyPct: 0, youngUsd: 0, youngPct: 0,
+      uncheckedSafetyPct: 0, score: 0, parts: EMPTY_PARTS, status: "risk",
+      headline: "Nothing to check here",
+      summary: unpriced > 0
+        ? `This wallet only holds ${plural(unpriced, "token")} with no market price, which usually means spam.`
+        : "This wallet is empty on Solana.",
+      badDay: null, balancesSrc,
     };
   }
 
-  const rows = priced
-    .map((h) => ({
-      h,
-      v: h.valueUsd as number,
-      pct: ((h.valueUsd as number) / totalUsd) * 100,
-      steady: STABLE_ADDRESSES.has(h.address),
-      sell: sellability(h),
-    }))
-    .sort((a, b) => b.v - a.v);
+  const all: Row[] = priced
+    .map((h) => {
+      const value = h.valueUsd as number;
+      const exit = estimateExit(h, value, report);
+      const ageDays = ageInDays(h.exit?.oldestPoolAt, nowMs);
+      const established = h.market?.rank != null && h.market.rank <= ESTABLISHED_RANK;
+      const group: Row["group"] = h.kind === "stable" ? "USD" : h.kind === "token" ? "token" : "SOL";
+      return {
+        h, value, pct: (value / screenUsd) * 100, group, exit, sell: sellabilityOf(exit),
+        flags: flagsFor(h, exit, ageDays, established), ageDays,
+        trend: group === "SOL" && !h.history ? trendOf(report.solHistory) : trendOf(h.history),
+        established,
+      };
+    })
+    .sort((a, b) => b.value - a.value);
 
-  const steadyUsd = rows.filter((r) => r.steady).reduce((s, r) => s + r.v, 0);
-  const steadyPct = (steadyUsd / totalUsd) * 100;
-  const hardPct = rows.filter((r) => r.sell === "hard").reduce((s, r) => s + r.pct, 0);
+  const rows = all.filter((r) => r.value >= TINY_USD);
+  const dust = all.filter((r) => r.value < TINY_USD);
+  const valueWhere = (pick: (r: Row) => boolean) => sum(all.filter(pick).map((r) => r.value));
 
-  const main: MainRow[] = rows
-    .filter((r) => r.v >= 1)
-    .map((r) => ({
-      symbol: r.h.symbol,
-      name: r.h.name,
-      valueUsd: r.v,
-      pct: r.pct,
-      sellability: r.sell,
-      steady: r.steady,
-    }));
+  const unknownExitUsd = valueWhere((r) => r.exit.basis === "unknown");
+  const cashOutUsd = sum(all.map((r) => r.exit.proceedsUsd ?? r.value));
+  const haircutUsd = Math.max(0, screenUsd - cashOutUsd);
+  const haircutPct = (haircutUsd / screenUsd) * 100;
+  const stableUsd = valueWhere((r) => r.group === "USD");
+  const solUsd = valueWhere((r) => r.group === "SOL");
+  const hardUsd = valueWhere((r) => r.sell === "hard" || r.sell === "none");
+  const riskyUsd = valueWhere((r) => r.flags.some((f) => f.level === "bad"));
+  const youngUsd = valueWhere((r) => r.ageDays !== null && r.ageDays < 30);
+  const uncheckedSafetyUsd = sum(rows.filter((r) => r.group === "token" && !r.h.safety).map((r) => r.value));
 
-  const tiny = rows.filter((r) => r.v < 1);
-  const tinyCount = tiny.length;
-  const tinyUsd = tiny.reduce((s, r) => s + r.v, 0);
+  const exposures = exposuresOf(rows, screenUsd);
+  const biggest = exposures.find((e) => e.key !== "USD") ?? null;
+  const stablePct = (stableUsd / screenUsd) * 100;
+  const riskyPct = (riskyUsd / screenUsd) * 100;
+  const junk = dust.length + unpriced;
 
-  const top = rows[0];
-  const biggest = { symbol: top.h.symbol, pct: top.pct, steady: top.steady };
+  // Score: five plain parts adding up to 100. Each part says why it got its points.
+  const knownUsd = screenUsd - unknownExitUsd;
+  const knownHaircutPct = knownUsd > 0 ? (Math.max(0, knownUsd - sum(all.filter((r) => r.exit.basis !== "unknown").map((r) => r.exit.proceedsUsd ?? 0))) / knownUsd) * 100 : 0;
+  const unknownShare = (unknownExitUsd / screenUsd) * 100;
+  const redFlagged = rows.filter((r) => r.flags.some((f) => f.level === "bad")).map((r) => r.h.symbol);
+  const parts: ScorePart[] = [
+    {
+      id: "cashout", label: "Easy to cash out", max: 30,
+      points: 30 * clamp01(1 - knownHaircutPct / 25),
+      why: knownHaircutPct < 0.5
+        ? "Everything here could be sold at about the screen price."
+        : `Selling everything at once would lose about ${pct(haircutPct)} (${money(haircutUsd)}) to the price slide.${unknownShare > 10 ? ` ${pct(unknownShare)} of the value couldn't be estimated.` : ""}`,
+      src: [...new Set(all.flatMap((r) => r.exit.src))],
+    },
+    {
+      id: "spread", label: "Not all in one coin", max: 20,
+      points: 20 * clamp01((90 - (biggest?.pct ?? 0)) / 60),
+      why: biggest ? `${biggest.label} is ${pct(biggest.pct)} of the wallet.` : "It's all in dollar coins.",
+      src: [balancesSrc],
+    },
+    {
+      id: "cushion", label: "Steady money cushion", max: 15,
+      points: 15 * clamp01(stablePct / 25),
+      why: stableUsd > 0 ? `${pct(stablePct)} is in dollar coins (${money(stableUsd)}).` : "Nothing is in dollar coins.",
+      src: [balancesSrc],
+    },
+    {
+      id: "safety", label: "No red-flag coins", max: 30,
+      points: 30 * clamp01(1 - riskyPct / 40),
+      why: riskyUsd > 0
+        ? `${pct(riskyPct)} is in coins with a red flag: ${nameList(redFlagged)}.`
+        : "No red flags in the coins we checked.",
+      src: [...new Set(rows.flatMap((r) => (r.h.safety ? [r.h.safety.src] : [])))],
+    },
+    {
+      id: "clutter", label: "No junk tokens", max: 5,
+      points: 5 * clamp01(1 - junk / 40),
+      why: junk > 0 ? `${plural(junk, "tiny or unknown token")}, usually uninvited spam.` : "No junk tokens.",
+      src: [balancesSrc],
+    },
+  ];
+  const score = Math.round(sum(parts.map((p) => p.points)));
+  const status: Status = score >= 75 ? "healthy" : score >= 50 ? "attention" : "risk";
 
-  const concerns: Concern[] = [];
-
-  if (!biggest.steady && biggest.pct > comfort.maxSinglePct) {
-    concerns.push({
-      id: "one-coin",
-      level: "bad",
-      title: "Too much of your money is in one coin",
-      text: `${biggest.symbol} is about ${Math.round(biggest.pct)} out of every 100 dollars here. If its price drops, your wallet drops with it. For your comfort level, we flag anything above ${comfort.maxSinglePct}.`,
-      tip: "People often spread money across a few different things so one bad day can't hurt as much. Your call.",
-    });
-  }
-
-  if (steadyPct < comfort.minSteadyPct) {
-    concerns.push({
-      id: "no-cushion",
-      level: "bad",
-      title: "Not much in steady money",
-      text: `Only about ${Math.round(steadyPct)} out of every 100 dollars is in coins built to stay near $1, like USDC. Those act as a cushion when prices swing.`,
-      tip: "Some people keep a slice in steady coins so they always have something stable to fall back on.",
-    });
-  }
-
-  if (hardPct > comfort.maxHardPct) {
-    concerns.push({
-      id: "hard-to-sell",
-      level: "bad",
-      title: "Some coins may be hard to cash out",
-      text: `About ${Math.round(hardPct)} out of every 100 dollars is in coins that hardly anyone is trading. The price on your screen may not be the price you'd get if you tried to sell.`,
-      tip: "Selling in small pieces over time usually hurts the price less than selling all at once.",
-    });
-  }
-
-  const junk = tinyCount + unknownCount;
-  if (junk > 0) {
-    concerns.push({
-      id: "junk",
-      level: "note",
-      title: `${junk} small or unknown ${junk === 1 ? "token" : "tokens"}`,
-      text: `These look like freebies that showed up uninvited${unknownCount > 0 ? ` (${unknownCount} couldn't even be identified)` : ""}. They're usually spam, and some are traps.`,
-      tip: "Safe move: ignore them, and never click links or connect to websites attached to them.",
-    });
-  }
-
-  const bad = concerns.filter((c) => c.level === "bad").length;
-  const status = bad === 0 ? "healthy" : bad === 1 ? "attention" : "risk";
-  const headline =
-    status === "healthy"
-      ? "This wallet looks healthy"
-      : status === "attention"
-        ? "Mostly fine, with one thing to look at"
-        : "A few things need attention";
+  const weakest = [...parts].sort((a, b) => b.max - b.points - (a.max - a.points))[0];
+  const lost = weakest.max - weakest.points;
   const summary =
-    status === "healthy"
-      ? "Nothing here goes against your comfort level."
-      : status === "attention"
-        ? "Steady overall, but one area is riskier than you'd like."
-        : "Some areas are riskier than your comfort level.";
-  const health = Math.max(0.12, 1 - bad * 0.32 - (junk > 0 ? 0.04 : 0));
+    lost < weakest.max * 0.2
+      ? "Nothing serious stands out."
+      : weakest.id === "cashout"
+        ? `Selling everything today would likely get about ${money(cashOutUsd)}, not the ${money(screenUsd)} on screen.`
+        : weakest.id === "spread" && biggest
+          ? `${pct(biggest.pct)} of the money rides on ${biggest.label}.`
+          : weakest.id === "cushion"
+            ? "There's little or nothing in steady dollar coins to fall back on."
+            : weakest.id === "safety"
+              ? `${pct(riskyPct)} sits in coins with red flags.`
+              : "Mostly small things to tidy up.";
+  const headline =
+    status === "healthy" ? "This wallet looks healthy" : status === "attention" ? "Mostly okay, with things to watch" : "This wallet needs attention";
 
   return {
-    hasValue: true, totalUsd, steadyUsd, steadyPct, biggest, hardPct, main,
-    tinyCount, tinyUsd, unknownCount, concerns, status, headline, summary, health,
+    hasValue: true,
+    screenUsd, cashOutUsd, haircutUsd, haircutPct, unknownExitUsd,
+    stableUsd, stablePct, solUsd,
+    rows, tiny: { count: dust.length, usd: sum(dust.map((r) => r.value)) }, unpriced,
+    exposures, biggest,
+    hardUsd, hardPct: (hardUsd / screenUsd) * 100,
+    riskyUsd, riskyPct,
+    youngUsd, youngPct: (youngUsd / screenUsd) * 100,
+    uncheckedSafetyPct: (uncheckedSafetyUsd / screenUsd) * 100,
+    score, parts, status, headline, summary,
+    badDay: replayWorstDay(all, screenUsd, report),
+    balancesSrc,
   };
+}
+
+/** The value of the wallet if every coin that isn't a dollar coin fell by `dropPct`. */
+export function afterDrop(a: Analysis, dropPct: number): number {
+  return a.screenUsd - ((a.screenUsd - a.stableUsd) * dropPct) / 100;
 }

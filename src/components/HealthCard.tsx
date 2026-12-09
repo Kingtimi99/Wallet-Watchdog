@@ -1,107 +1,129 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Check, TriangleAlert } from "lucide-react";
-import { badDay, type Analysis } from "@/lib/analyze";
+import { useEffect, useId, useRef, useState } from "react";
+import { Check, OctagonAlert, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
+import { afterDrop, type Analysis, type Status } from "@/lib/analyze";
+import { dayLabel, pct, usd } from "@/lib/format";
+import { topFlags } from "@/lib/present";
+import Src from "./Src";
 
-const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
-const COLOR = { healthy: "var(--ok)", attention: "var(--warn)", risk: "var(--bad)" } as const;
-const LABEL = { healthy: "Healthy", attention: "Needs attention", risk: "At risk" } as const;
+export const STATUS: Record<Status, { label: string; color: string; Icon: LucideIcon }> = {
+  healthy: { label: "Healthy", color: "var(--ok)", Icon: ShieldCheck },
+  attention: { label: "Needs attention", color: "var(--warn)", Icon: TriangleAlert },
+  risk: { label: "At risk", color: "var(--bad)", Icon: OctagonAlert },
+};
 
-export default function HealthCard({ analysis }: { analysis: Analysis }) {
-  const [drop, setDrop] = useState(30);
-  const [shown, setShown] = useState(0);
-  const shownRef = useRef(0);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const color = COLOR[analysis.status];
-  const target = badDay(analysis, drop).left;
-
+/** Eases a number towards its target (skipped when the reader prefers less motion). */
+function useCountUp(target: number, ms = 800): number {
+  const [value, setValue] = useState(0);
+  const from = useRef(0);
   useEffect(() => {
-    const from = shownRef.current;
+    const start = from.current;
     const t0 = performance.now();
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     const step = (t: number) => {
-      const p = Math.min(1, (t - t0) / 450);
-      const v = from + (target - from) * (1 - Math.pow(1 - p, 3));
-      shownRef.current = v;
-      setShown(v);
+      const p = still ? 1 : Math.min(1, (t - t0) / ms);
+      const v = start + (target - start) * (1 - Math.pow(1 - p, 3));
+      from.current = v;
+      setValue(v);
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [target]);
+  }, [target, ms]);
+  return value;
+}
 
-  function onMove(e: React.MouseEvent<HTMLDivElement>) {
-    const el = cardRef.current;
-    if (!el) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `rotateX(${(-y * 16).toFixed(1)}deg) rotateY(${(x * 18).toFixed(1)}deg)`;
-  }
-  function onLeave() {
-    if (cardRef.current) cardRef.current.style.transform = "";
-  }
-
-  const flags: { ok: boolean; text: string }[] = analysis.concerns
-    .filter((c) => c.level === "bad")
-    .slice(0, 2)
-    .map((c) => ({ ok: false, text: c.title }));
-  if (flags.length === 0) flags.push({ ok: true, text: "Nothing goes against your comfort level" });
-  const junk = analysis.concerns.find((c) => c.id === "junk");
-  if (junk) flags.push({ ok: false, text: junk.title });
+export default function HealthCard({ a }: { a: Analysis }) {
+  const [drop, setDrop] = useState(30);
+  const sliderId = useId();
+  const shown = useCountUp(a.score);
+  const st = STATUS[a.status];
+  const R = 50;
+  const C = 2 * Math.PI * R;
+  const cashShare = a.screenUsd > 0 ? Math.min(100, (a.cashOutUsd / a.screenUsd) * 100) : 0;
+  const flags = topFlags(a);
+  const exitSrc = [...new Set(a.rows.flatMap((r) => r.exit.src))];
+  const left = afterDrop(a, drop);
 
   return (
-    <div className="wc-stage" onMouseMove={onMove} onMouseLeave={onLeave}>
-      <div className="wc-float">
-        <div className="wc-card3d" ref={cardRef}>
-          <div className="wc-cw" style={{ top: -14, right: 22 }}>
-            <div className="wc-coin" style={{ background: "linear-gradient(145deg,#8CF5C6,#2BBF83)" }}>SOL</div>
-          </div>
-          <div className="wc-cw" style={{ bottom: 42, left: -16 }}>
-            <div className="wc-coin" style={{ background: "linear-gradient(145deg,#9FD0FF,#4F8EE0)", animationDelay: "-1.5s" }}>USD</div>
-          </div>
-          <div className="wc-cw" style={{ bottom: -12, right: 40 }}>
-            <div className="wc-coin" style={{ background: "linear-gradient(145deg,#FFD98A,#E0A52E)", animationDelay: "-3s", width: 30, height: 30 }}>?</div>
-          </div>
+    <section className="wc-card" aria-label="Wallet health summary">
+      <div className="wc-card-top">
+        <span className="wc-status">
+          <st.Icon size={15} color={st.color} aria-hidden="true" />
+          {st.label}
+        </span>
+        <span className="wc-faint">Wallet health</span>
+      </div>
 
-          <div className="wc-ringw">
-            <svg width="96" height="96" viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--track)" strokeWidth="10" />
-              <circle
-                cx="60" cy="60" r="48" fill="none" strokeWidth="10" strokeLinecap="round"
-                strokeDasharray="301.6"
-                style={{ stroke: color, strokeDashoffset: 301.6 * (1 - analysis.health), transition: "stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1), stroke .4s" }}
-                transform="rotate(-90 60 60)"
-              />
-            </svg>
-            <div>
-              <div className="wc-vl" style={{ color }}>{LABEL[analysis.status]}</div>
-              <div className="wc-vs">{analysis.summary}</div>
-            </div>
-          </div>
-
-          <div className="wc-fl">
-            {flags.map((f, i) => (
-              <div key={i}>
-                {f.ok ? <Check size={15} color="var(--ok)" /> : <TriangleAlert size={15} color={color} />}
-                {f.text}
-              </div>
-            ))}
-          </div>
-
-          <div className="wc-bd">
-            <div className="l"><span>Try a bad day</span><span>-{drop}%</span></div>
-            <div className="v">{usd(shown)}</div>
-            <input
-              type="range" min={0} max={80} step={5} value={drop}
-              onChange={(e) => setDrop(Number(e.target.value))}
-              aria-label="Bad day: how far prices fall"
+      <div className="wc-card-main">
+        <div className="wc-ring" role="img" aria-label={`Health score ${a.score} out of 100: ${st.label}`}>
+          <svg viewBox="0 0 120 120" width="124" height="124" aria-hidden="true">
+            <circle cx="60" cy="60" r={R} fill="none" strokeWidth="10" style={{ stroke: `color-mix(in srgb, ${st.color} 20%, transparent)` }} />
+            <circle
+              cx="60" cy="60" r={R} fill="none" strokeWidth="10" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - Math.max(0.005, shown / 100))}
+              transform="rotate(-90 60 60)" style={{ stroke: st.color }}
             />
+          </svg>
+          <div className="wc-ring-n" aria-hidden="true">
+            <span className="wc-score">{Math.round(shown)}</span>
+            <span className="wc-score-of">out of 100</span>
           </div>
         </div>
+        <div>
+          <h2 className="wc-card-h">{a.headline}</h2>
+          <p className="wc-card-s">{a.summary}</p>
+        </div>
       </div>
-    </div>
+
+      <div className="wc-cash">
+        <div className="wc-cash-l">
+          If you sold everything today <Src ids={exitSrc} />
+        </div>
+        <div className="wc-cash-v">
+          <b>{usd(a.cashOutUsd)}</b> <span>of {usd(a.screenUsd)} on screen</span>
+        </div>
+        <div className="wc-meter" role="img" aria-label={`You would get about ${pct(cashShare)} of the screen value`}>
+          <span style={{ width: `${cashShare}%` }} />
+        </div>
+      </div>
+
+      <ul className="wc-flags">
+        {flags.length === 0 ? (
+          <li><Check size={15} color="var(--ok)" aria-hidden="true" /> No red flags in the coins we checked</li>
+        ) : (
+          flags.slice(0, 2).map((f) => (
+            <li key={f.title}>
+              <TriangleAlert size={15} color="var(--bad)" aria-hidden="true" />
+              <span><b>{f.names}</b>: {f.title}</span>
+            </li>
+          ))
+        )}
+        {flags.length > 2 && <li className="wc-faint">and {flags.length - 2} more red flags in the coin list below</li>}
+      </ul>
+
+      <div className="wc-bd">
+        <label className="l" htmlFor={sliderId}>
+          <span>If prices fell {drop}%</span>
+          <span>dollar coins hold steady</span>
+        </label>
+        <div className="v">
+          {usd(left)} <small>{drop > 0 ? `(${usd(left - a.screenUsd)})` : ""}</small>
+        </div>
+        <input
+          id={sliderId} type="range" min={0} max={90} step={5} value={drop}
+          onChange={(e) => setDrop(Number(e.target.value))}
+          aria-valuetext={`Prices down ${drop}%: about ${usd(left)} left`}
+        />
+        {a.badDay && (
+          <p className="wc-bd-real">
+            Worst real day in the last 90: on <b>{dayLabel(a.badDay.date)}</b> this mix would have lost{" "}
+            <b>{pct(a.badDay.lossPct, 1)}</b> ({usd(a.badDay.lossUsd)}). <Src ids={a.badDay.src} />
+          </p>
+        )}
+      </div>
+    </section>
   );
 }

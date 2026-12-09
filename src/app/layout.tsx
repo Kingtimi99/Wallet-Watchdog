@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+const description =
+  "Paste any Solana wallet address. See what it holds, what it could really be sold for, its red flags and what to fix, in plain English. Read-only, with every number sourced from the CoinGecko API.";
+
 export const metadata: Metadata = {
-  title: "Wallet Checkup: is your crypto wallet safe?",
-  description:
-    "Paste a Solana wallet address and get a plain-English health check. Read-only, no sign-up.",
+  title: "Wallet Checkup: a plain-English health check for any Solana wallet",
+  description,
+  openGraph: { title: "Wallet Checkup", description, type: "website" },
 };
 
 const themeScript = `try{var t=localStorage.getItem("wc-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}`;

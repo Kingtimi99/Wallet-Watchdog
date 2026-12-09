@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { normalizeBalances } from "@/lib/normalize";
+import { buildReport } from "@/lib/server/buildReport";
+import { CoinGeckoError, hasApiKey } from "@/lib/server/coingecko";
+import type { ReportError, WalletReport } from "@/lib/types";
 
-const BASE = "https://pro-api.coingecko.com/api/v3";
+// A full check makes about 20-40 CoinGecko calls (fewer when coins are already cached).
+export const maxDuration = 30;
+
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-// Protects the API quota: a per-visitor limit plus a short-lived memory of results.
+// Protects the API quota: a per-visitor limit plus a short memory of finished reports.
 const WINDOW_MS = 60_000;
-const MAX_CHECKS = 12;
-const CACHE_MS = 60_000;
+const MAX_FRESH_CHECKS = 8;
+const REPORT_TTL_MS = 2 * 60_000;
 const hits = new Map<string, { count: number; reset: number }>();
-const cache = new Map<string, { at: number; payload: Record<string, unknown> }>();
+const reports = new Map<string, { at: number; report: WalletReport }>();
+const running = new Map<string, Promise<WalletReport>>();
 
 function isLimited(ip: string, now: number): boolean {
   if (hits.size > 5000) hits.clear();
@@ -19,73 +24,44 @@ function isLimited(ip: string, now: number): boolean {
     return false;
   }
   h.count += 1;
-  return h.count > MAX_CHECKS;
+  return h.count > MAX_FRESH_CHECKS;
 }
+
+const fail = (error: string, status: number) => NextResponse.json<ReportError>({ ok: false, error }, { status });
 
 export async function GET(request: NextRequest) {
   const now = Date.now();
   const address = request.nextUrl.searchParams.get("address")?.trim() ?? "";
 
   if (!SOLANA_ADDRESS.test(address)) {
-    return NextResponse.json(
-      { ok: false, error: "That doesn't look like a Solana wallet address." },
-      { status: 400 }
-    );
+    return fail("That doesn't look like a Solana wallet address. It should be 32 to 44 letters and numbers.", 400);
   }
 
-  const cached = cache.get(address);
-  if (cached && now - cached.at < CACHE_MS) {
-    return NextResponse.json(cached.payload);
-  }
+  const cached = reports.get(address);
+  if (cached && now - cached.at < REPORT_TTL_MS) return NextResponse.json(cached.report);
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  if (isLimited(ip, now)) {
-    return NextResponse.json(
-      { ok: false, error: "Too many checks in a short time. Please wait a minute and try again." },
-      { status: 429 }
-    );
-  }
+  if (!hasApiKey()) return fail("Live checks are switched off on this server. Try one of the example wallets.", 503);
 
-  const key = process.env.COINGECKO_API_KEY;
-  if (!key) {
-    return NextResponse.json(
-      { ok: false, error: "Live checks are unavailable right now. Try an example wallet instead." },
-      { status: 500 }
-    );
-  }
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  if (isLimited(ip, now)) return fail("Too many checks in a short time. Please wait a minute and try again.", 429);
 
   try {
-    const path = `/onchain/wallets/${address}/balances?networks=solana&per_page=100`;
-    const res = await fetch(`${BASE}${path}`, {
-      headers: { "x-cg-pro-api-key": key },
-      cache: "no-store",
-    });
-    const body = await res.json().catch(() => null);
-
-    if (!res.ok) {
-      return NextResponse.json(
-        { ok: false, error: "CoinGecko could not return data for this wallet right now." },
-        { status: 502 }
-      );
+    // If the same wallet is already being checked, wait for that answer instead of asking twice.
+    let job = running.get(address);
+    if (!job) {
+      job = buildReport(address);
+      running.set(address, job);
     }
-
-    const { holdings, totalHoldings } = normalizeBalances(body);
-    const payload = {
-      ok: true,
-      fetchedAt: new Date().toISOString(),
-      source: "CoinGecko API: GET /onchain/wallets/{address}/balances (network: solana)",
-      address,
-      totalHoldings,
-      holdings,
-    };
-
-    if (cache.size > 200) cache.clear();
-    cache.set(address, { at: now, payload });
-    return NextResponse.json(payload);
-  } catch {
-    return NextResponse.json(
-      { ok: false, error: "Could not reach CoinGecko. Try again in a moment." },
-      { status: 502 }
-    );
+    const report = await job.finally(() => running.delete(address));
+    if (reports.size > 300) reports.clear();
+    reports.set(address, { at: Date.now(), report });
+    return NextResponse.json(report);
+  } catch (e) {
+    if (e instanceof CoinGeckoError) {
+      if (e.status === 400 || e.status === 404) return fail("CoinGecko couldn't read that address. Check it's a Solana wallet address.", 400);
+      if (e.status === 429) return fail("CoinGecko is busy right now. Please try again in a minute.", 503);
+      if (e.status === 401 || e.status === 403) return fail("Live checks are unavailable right now. Try one of the example wallets.", 503);
+    }
+    return fail("Could not reach CoinGecko. Please try again in a moment.", 502);
   }
 }

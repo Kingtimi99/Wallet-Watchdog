@@ -28,7 +28,7 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button className="wc-tg" onClick={toggle} aria-label="Switch between light and dark theme">
+    <button type="button" className="wc-tg" onClick={toggle} aria-label="Switch between light and dark theme">
       {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
       <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
     </button>
