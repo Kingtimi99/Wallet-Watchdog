@@ -1,23 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+type Theme = "light" | "dark";
 
-  useEffect(() => {
-    const t = document.documentElement.getAttribute("data-theme");
-    setTheme(t === "dark" ? "dark" : "light");
-  }, []);
+// The theme lives on <html data-theme>, set by a tiny script before the page paints.
+// We read it from there (instead of copying it into React state) so it never drifts.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+const getTheme = (): Theme =>
+  document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+const getServerTheme = (): Theme | null => null;
+
+export default function ThemeToggle() {
+  const theme = useSyncExternalStore<Theme | null>(subscribe, getTheme, getServerTheme);
 
   function toggle() {
-    const next = theme === "dark" ? "light" : "dark";
+    const next: Theme = theme === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem("wc-theme", next);
     } catch {}
-    setTheme(next);
   }
 
   return (
