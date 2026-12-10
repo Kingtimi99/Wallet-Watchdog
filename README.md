@@ -37,6 +37,7 @@ The three examples are real wallets, saved from the live API, and each one shows
 - **Top fixes**, each one tied to the rule it fixes.
 - **Your own rules**: pick Play it safe, Balanced or I take risks, or set your own limits. Each rule passes or fails and shows its evidence.
 - **Since your last check**: check a wallet again and it shows what changed. This history stays in your browser.
+- **Help for first-timers**: "Where do I find my wallet address?" explains where to copy it. If someone pastes a secret recovery phrase or private key by mistake, the box clears it at once and explains why it must never be shared. An Ethereum address or a `.sol` name gets a clear hint instead of a generic error.
 
 ![What it's really worth: a big mixed wallet shows $18,527,161 on screen, but selling everything today would likely bring $16,200,900. Bars show where the money gets lost, coin by coin, with a safe sale size for each.](docs/screenshots/2-really-worth.png)
 
@@ -141,8 +142,8 @@ We take each day's price change over the last 90 days for SOL and the 6 largest 
 You need Node.js 20.9 or newer.
 
 ```bash
-git clone <this repo>
-cd treasury-watchdog
+git clone https://github.com/Kingtimi99/Wallet-Watchdog.git
+cd Wallet-Watchdog
 npm install
 cp .env.example .env.local    # on Windows: copy .env.example .env.local
 # put your CoinGecko API key in .env.local
@@ -154,7 +155,7 @@ Then open http://localhost:3000. The example wallets work without a key. Live ch
 | Command | What it does |
 |---|---|
 | `npm run dev` | Runs the app locally |
-| `npm test` | Runs the unit tests: sell-price math, score, rules, audit report, history |
+| `npm test` | Runs the unit tests: sell-price math, score, rules, audit report, history, address checks |
 | `npm run lint` | Checks the code style |
 | `npm run build` | Makes the production build |
 | `npm run snapshot` | Re-saves the three example wallets from the live API (needs the app running with a key; pass another address, like `npm run snapshot -- http://localhost:3001`, if it isn't on port 3000) |
@@ -175,6 +176,7 @@ src/
   lib/audit.ts               the audit report (Markdown) and evidence file (JSON)
   lib/tokens.ts              known Solana addresses: dollar coins, staked SOL, famous tickers
   lib/history.ts             "since your last check", stored in your browser
+  lib/input.ts               address box checks, including the pasted-secret guard
   lib/__tests__/             unit tests
   components/                the screens
 public/samples/              the three example wallets, saved from the live API
@@ -184,6 +186,7 @@ scripts/snapshot.mjs         re-saves those examples
 ## Privacy and safety
 
 - **Read-only.** It never connects to a wallet, never asks for a seed phrase and can't move funds.
+- **Pasted secrets go nowhere.** Text that looks like a recovery phrase or private key is cleared in the browser as soon as it's pasted, before anything could be sent.
 - **The API key stays on the server.** The browser only talks to this app (its `/api/wallet` route and the saved examples), never to CoinGecko directly.
 - **No accounts and no tracking.** Your recent checks are kept in your browser's local storage, and **Forget** clears them. The server has no database. It only holds recent reports (reused for 2 minutes) and visitor counts (for the rate limit) in memory, and a server restart wipes them.
 - The wallet address you check is sent to CoinGecko to look it up.

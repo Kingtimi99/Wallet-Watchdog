@@ -83,6 +83,10 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .wc-ch:hover { border-color: var(--acc); }
 .wc-ch[aria-pressed="true"] { background: color-mix(in srgb, var(--acc) 16%, transparent); border-color: var(--acc); font-weight: 650; }
 .wc-recent { margin-top: -4px; }
+.wc-help { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--mute); max-width: 58ch; }
+.wc-help summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--acc); font-weight: 600; list-style: none; }
+.wc-help summary::-webkit-details-marker { display: none; }
+.wc-help p { margin: 8px 0 0; }
 .wc-trust { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .wc-err { background: color-mix(in srgb, var(--bad) 10%, transparent); border: 1px solid var(--bad); color: var(--tx); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin: 10px 0; }
 .wc-steps { list-style: none; padding: 0; margin: 6px 0 4px; display: grid; gap: 6px; font-size: 14px; color: var(--faint); }

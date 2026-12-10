@@ -8,7 +8,9 @@ const description =
 export const metadata: Metadata = {
   title: "Wallet Checkup: a plain-English health check for any Solana wallet",
   description,
-  openGraph: { title: "Wallet Checkup", description, type: "website" },
+  openGraph: { title: "Wallet Checkup", description, type: "website", siteName: "Wallet Checkup" },
+  // The preview picture is src/app/opengraph-image.png; X falls back to it for the large card.
+  twitter: { card: "summary_large_image", title: "Wallet Checkup", description },
 };
 
 const themeScript = `try{var t=localStorage.getItem("wc-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}`;

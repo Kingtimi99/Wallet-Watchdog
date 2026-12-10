@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildReport } from "@/lib/server/buildReport";
 import { CoinGeckoError, hasApiKey } from "@/lib/server/coingecko";
+import { SOLANA_ADDRESS } from "@/lib/input";
 import type { ReportError, WalletReport } from "@/lib/types";
 
 // A full check makes about 20-40 CoinGecko calls (fewer when coins are already cached).
 export const maxDuration = 30;
-
-const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 // Protects the API quota: a per-visitor limit plus a short memory of finished reports.
 const WINDOW_MS = 60_000;

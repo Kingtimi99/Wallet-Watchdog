@@ -2,9 +2,10 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import { browser } from "react-dom";
-import { Check, Database, History, Landmark, LoaderCircle, Lock, Search, User } from "lucide-react";
+import { Check, CircleHelp, Database, History, Landmark, LoaderCircle, Lock, Search, User } from "lucide-react";
 import { analyze } from "@/lib/analyze";
 import { forgetChecks, recentChecks, remember, snapshotOf, type RecentCheck, type Snapshot } from "@/lib/history";
+import { checkAddressInput, looksSecret, SECRET_WARNING, SOLANA_ADDRESS } from "@/lib/input";
 import {
   PERSONAL_PRESETS, TREASURY_PRESETS, decodePolicy, encodePolicy, evaluate, topFixes, type Policy, type Preset,
 } from "@/lib/policy";
@@ -23,7 +24,6 @@ type Mode = "personal" | "treasury";
 type Req = { kind: "sample"; id: string } | { kind: "live"; address: string };
 type PolicyState = { presetId: string | null; policy: Policy };
 
-const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const DEFAULT_PRESET: Record<Mode, string> = { personal: "balanced", treasury: "growth" };
 const presetsFor = (mode: Mode): Preset[] => (mode === "treasury" ? TREASURY_PRESETS : PERSONAL_PRESETS);
 const rulesKey = (p: Policy) => encodePolicy({ ...p, monthlySpend: 0 });
@@ -40,7 +40,7 @@ function readUrl() {
   const q = new URLSearchParams(window.location.search);
   const mode: Mode = q.get("mode") === "treasury" ? "treasury" : "personal";
   const address = q.get("address")?.trim() ?? "";
-  const live = ADDRESS.test(address);
+  const live = SOLANA_ADDRESS.test(address);
   const req: Req = live ? { kind: "live", address } : { kind: "sample", id: sampleById(q.get("sample"))?.id ?? DEFAULT_SAMPLE_ID };
   const fromLink = decodePolicy(q.get("policy"));
   const start = (m: Mode): PolicyState => {
@@ -173,16 +173,22 @@ export default function App() {
     setReq({ kind: "live", address });
   };
   const submit = () => {
-    const address = input.trim();
-    if (!address) {
-      setInputError("Paste a Solana wallet address first, or try one of the real wallets below.");
+    const problem = checkAddressInput(input);
+    if (problem) {
+      if (problem.secret) setInput("");
+      setInputError(problem.message);
       return;
     }
-    if (!ADDRESS.test(address)) {
-      setInputError("That doesn't look like a Solana wallet address. It should be 32 to 44 letters and numbers, like the examples below.");
+    runLive(input.trim());
+  };
+  // A pasted recovery phrase or private key is cleared at once, before it can be submitted.
+  const onType = (value: string) => {
+    if (looksSecret(value)) {
+      setInput("");
+      setInputError(SECRET_WARNING);
       return;
     }
-    runLive(address);
+    setInput(value);
   };
   const pickSample = (id: string) => {
     setInputError(null);
@@ -237,7 +243,7 @@ export default function App() {
           <form className="wc-field" onSubmit={(e) => { e.preventDefault(); submit(); }}>
             <Search size={16} className="wc-field-i" aria-hidden="true" />
             <input
-              value={input} onChange={(e) => setInput(e.target.value)} placeholder="Paste a Solana wallet address"
+              value={input} onChange={(e) => onType(e.target.value)} placeholder="Paste a Solana wallet address"
               aria-label="Solana wallet address" spellCheck={false} autoComplete="off" autoCapitalize="off"
             />
             <button className="wc-cta" type="submit" disabled={liveBusy}>
@@ -246,6 +252,20 @@ export default function App() {
           </form>
           {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
           {liveBusy && <LoadingSteps key={req.address} />}
+          {!treasury && (
+            <details className="wc-help">
+              <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find my wallet address?</summary>
+              <p>
+                In your wallet app (like Phantom or Solflare), tap <b>Receive</b> and copy your Solana address: 32 to 44 letters
+                and numbers. If your coins are on an exchange like Coinbase, the exchange holds them for you, so there&apos;s no
+                wallet of your own to check.
+              </p>
+              <p>
+                Sharing your address is safe: anyone can see what it holds, but nobody can move your money with it. Never type
+                your secret recovery phrase anywhere, including here.
+              </p>
+            </details>
+          )}
 
           <div className="wc-chips">
             <span>Try a real wallet:</span>

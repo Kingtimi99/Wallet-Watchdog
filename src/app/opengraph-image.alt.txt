@@ -1,0 +1,1 @@
+Wallet Checkup: a plain-English health check for any Solana wallet. Read-only, no sign-up, and every number shows its source.
