@@ -293,9 +293,9 @@ export default function App() {
           )}
 
           <div className="wc-trust">
-            <span className="wc-pill"><Lock size={13} aria-hidden="true" />Read-only: no wallet connection</span>
+            <span className="wc-pill"><Lock size={13} aria-hidden="true" />Read-only, no wallet connection</span>
             <span className="wc-pill"><Check size={13} aria-hidden="true" />No sign-up</span>
-            <span className="wc-pill"><Database size={13} aria-hidden="true" />Every number shows its source</span>
+            <span className="wc-pill"><Database size={13} aria-hidden="true" />Every number sourced</span>
           </div>
         </div>
 

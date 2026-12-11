@@ -60,7 +60,7 @@ export default function HealthCard({ a }: { a: Analysis }) {
       <div className="wc-card-main">
         <div className="wc-ring" role="img" aria-label={`Health score ${a.score} out of 100: ${st.label}`}>
           <svg viewBox="0 0 120 120" width="124" height="124" aria-hidden="true">
-            <circle cx="60" cy="60" r={R} fill="none" strokeWidth="10" style={{ stroke: `color-mix(in srgb, ${st.color} 20%, transparent)` }} />
+            <circle cx="60" cy="60" r={R} fill="none" strokeWidth="10" style={{ stroke: "var(--track)" }} />
             <circle
               cx="60" cy="60" r={R} fill="none" strokeWidth="10" strokeLinecap="round"
               strokeDasharray={C} strokeDashoffset={C * (1 - Math.max(0.005, shown / 100))}
