@@ -32,12 +32,16 @@ export function alsoOnExchanges(a: Analysis): { rows: Row[]; volumeUsd: number }
   return { rows, volumeUsd: rows.reduce((s, r) => s + (r.h.market?.volume24hUsd ?? 0), 0) };
 }
 
-/** The red flags worth leading with, grouped so copycats of one coin show once ("WIF ×2"). */
+/**
+ * The red flags worth leading with, grouped so copycats of one coin show once ("WIF ×2").
+ * Scam bait leads, and counts tiny and unpriced tokens too: those never reach the coin list.
+ */
 export function topFlags(a: Analysis): { title: string; names: string }[] {
   const byTitle = new Map<string, string[]>();
+  if (a.bait.length) byTitle.set("scam bait, never visit the sites in their names", a.bait.map((b) => b.symbol));
   for (const r of a.rows) {
     for (const f of r.flags) {
-      if (f.level !== "bad") continue;
+      if (f.level !== "bad" || f.id === "bait") continue;
       byTitle.set(f.title, [...(byTitle.get(f.title) ?? []), r.h.symbol]);
     }
   }

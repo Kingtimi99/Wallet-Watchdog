@@ -1,3 +1,4 @@
+import { baitIn, type BaitKind } from "./bait";
 import { proceeds, safeChunk, slidePct } from "./exit";
 import { pct, plural, usd } from "./format";
 import { copycatOf, shortAddress } from "./tokens";
@@ -14,7 +15,7 @@ export type Level = "bad" | "note";
 export type Evidence = { label: string; value: string; src?: SourceId[] };
 export type FlagId =
   | "copycat" | "honeypot" | "no-buyers" | "launchpad" | "freeze" | "mint"
-  | "young" | "whales" | "dev" | "low-trust" | "selling";
+  | "young" | "whales" | "dev" | "low-trust" | "selling" | "bait";
 export type Flag = { id: FlagId; level: Level; title: string; text: string; evidence: Evidence[]; fix?: string };
 
 export type ExitBasis = "cash" | "deep" | "pools" | "none" | "unknown";
@@ -67,6 +68,9 @@ export type BadDay = {
 
 export type Status = "healthy" | "attention" | "risk";
 
+/** A token whose name is an advert for a scam website. Found among all holdings, dust included. */
+export type BaitToken = { address: string; symbol: string; name: string; kind: BaitKind; match: string; valueUsd: number | null; src: SourceId };
+
 export type Analysis = {
   hasValue: boolean;
   screenUsd: number;
@@ -80,6 +84,7 @@ export type Analysis = {
   rows: Row[]; // holdings worth $1 or more, biggest first
   tiny: { count: number; usd: number };
   unpriced: number;
+  bait: BaitToken[]; // scam-bait tokens anywhere in the wallet, including tiny and unpriced ones
   exposures: Exposure[];
   biggest: Exposure | null; // largest exposure that isn't dollar coins
   hardUsd: number;
@@ -202,6 +207,21 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
   const flags: Flag[] = [];
   const s = h.safety;
   const sym = h.symbol;
+
+  const bait = baitIn(h.name, h.symbol);
+  if (bait) {
+    flags.push({
+      id: "bait", level: "bad", title: bait.kind === "link" ? "Scam bait: a website in its name" : "Scam bait: a prize message",
+      text: bait.kind === "link"
+        ? `This token's name points to a website (${bait.match}). Tokens like this are sent out for free to lure people to a fake site that asks them to connect their wallet and sign. That signature can empty the wallet.`
+        : `This token's name reads like an advert ("${bait.match}"). Free tokens with messages like this lure people to fake sites that empty wallets once you connect and sign.`,
+      fix: "Never visit the website or follow the message in this token's name, and never connect your wallet or sign anything there. You can simply ignore the token.",
+      evidence: [
+        { label: "Found in its name", value: bait.match, src: [h.src] },
+        { label: "Token address", value: shortAddress(h.address), src: [h.src] },
+      ],
+    });
+  }
 
   const famous = copycatOf(h.address, h.symbol, h.coingeckoId);
   if (famous) {
@@ -381,7 +401,19 @@ function exposuresOf(rows: Row[], total: number): Exposure[] {
 
 const EMPTY_PARTS: ScorePart[] = [];
 
+/** Every scam-bait token in the wallet, whatever it's worth. Biggest value first. */
+export function baitTokens(report: WalletReport): BaitToken[] {
+  const out: BaitToken[] = [];
+  for (const h of report.holdings) {
+    if (h.kind !== "token") continue;
+    const b = baitIn(h.name, h.symbol);
+    if (b) out.push({ address: h.address, symbol: h.symbol, name: h.name, kind: b.kind, match: b.match, valueUsd: h.valueUsd, src: h.src });
+  }
+  return out.sort((x, y) => (y.valueUsd ?? 0) - (x.valueUsd ?? 0));
+}
+
 export function analyze(report: WalletReport, nowMs: number = Date.parse(report.fetchedAt) || Date.now()): Analysis {
+  const bait = baitTokens(report);
   const priced = report.holdings.filter((h) => (h.valueUsd ?? 0) > 0);
   const unpriced = report.holdings.filter((h) => h.valueUsd === null).length;
   const screenUsd = sum(priced.map((h) => h.valueUsd as number));
@@ -390,7 +422,7 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
   if (screenUsd <= 0) {
     return {
       hasValue: false, screenUsd: 0, cashOutUsd: 0, haircutUsd: 0, haircutPct: 0, unknownExitUsd: 0,
-      stableUsd: 0, stablePct: 0, solUsd: 0, rows: [], tiny: { count: 0, usd: 0 }, unpriced,
+      stableUsd: 0, stablePct: 0, solUsd: 0, rows: [], tiny: { count: 0, usd: 0 }, unpriced, bait,
       exposures: [], biggest: null, hardUsd: 0, hardPct: 0, riskyUsd: 0, riskyPct: 0, youngUsd: 0, youngPct: 0,
       uncheckedSafetyPct: 0, score: 0, parts: EMPTY_PARTS, status: "risk",
       headline: "Nothing to check here",
@@ -503,7 +535,7 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
     hasValue: true,
     screenUsd, cashOutUsd, haircutUsd, haircutPct, unknownExitUsd,
     stableUsd, stablePct, solUsd,
-    rows, tiny: { count: dust.length, usd: sum(dust.map((r) => r.value)) }, unpriced,
+    rows, tiny: { count: dust.length, usd: sum(dust.map((r) => r.value)) }, unpriced, bait,
     exposures, biggest,
     hardUsd, hardPct: (hardUsd / screenUsd) * 100,
     riskyUsd, riskyPct,

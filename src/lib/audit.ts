@@ -106,6 +106,7 @@ export function buildEvidence(i: AuditInput) {
       flags: r.flags.map((f) => ({ id: f.id, level: f.level, title: f.title })),
       sources: [...new Set([r.h.src, ...r.exit.src])],
     })),
+    scamBait: a.bait.map((b) => ({ symbol: b.symbol, name: b.name, tokenAddress: b.address, foundInName: b.match, valueUsd: r2(b.valueUsd), source: b.src })),
     dust: { count: a.tiny.count, usd: r2(a.tiny.usd) },
     unpricedTokens: a.unpriced,
     fixes: i.fixes,
@@ -231,6 +232,11 @@ export function toMarkdown(ev: AuditEvidence, fingerprint: string, fileName: str
       pct(h.shareOfWalletPct, 1), usd(h.likelyCashOutUsd), h.slidePct === null ? "—" : pct(h.slidePct, 1), h.easyToSell,
       h.flags.length ? md(h.flags.map((f) => f.title).join("; ")) : "",
     ]));
+  }
+  if (ev.scamBait.length) {
+    out.push("", "**Scam bait.** These tokens carry a website or a prize message in their name. Never visit those sites or connect a wallet to them.", "");
+    out.push(row(["Coin", "Token address", "Found in its name", "Value"]), row(["---", "---", "---", "---:"]));
+    for (const b of ev.scamBait) out.push(row([`${md(b.symbol)}${refs([b.source])}`, code(b.tokenAddress), code(b.foundInName), usd(b.valueUsd)]));
   }
   if (ev.dust.count || ev.unpricedTokens) {
     out.push("", `Not listed: ${ev.dust.count} tiny holdings worth ${usd(ev.dust.usd)} in total, and ${ev.unpricedTokens} tokens with no market price.`);

@@ -67,8 +67,8 @@ export const RULES: Record<RuleId, RuleSpec> = {
   },
   "no-red-flags": {
     code: "rf", unit: "toggle", min: 0, max: 1, step: 1, fallback: 1,
-    title: () => "No copycats, honeypots, or coins nobody is buying",
-    help: "Copycats borrow a famous coin's ticker. Honeypots can be bought but not sold.",
+    title: () => "No copycats, honeypots, scam bait, or coins nobody is buying",
+    help: "Copycats borrow a famous coin's ticker. Honeypots can be bought but not sold. Scam bait carries a website in its name.",
   },
   "max-young": {
     code: "yg", unit: "%", min: 0, max: 100, step: 5, fallback: 10,
@@ -215,7 +215,7 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
       case "no-freeze":
       case "no-mint":
       case "no-red-flags": {
-        const ids = setting.id === "no-freeze" ? ["freeze"] : setting.id === "no-mint" ? ["mint"] : ["copycat", "honeypot", "no-buyers", "launchpad"];
+        const ids = setting.id === "no-freeze" ? ["freeze"] : setting.id === "no-mint" ? ["mint"] : ["copycat", "honeypot", "bait", "no-buyers", "launchpad"];
         const hits = flaggedRows(a, ids);
         const evidence: Evidence[] = hits.slice(0, 6).flatMap((x) =>
           x.flags.filter((f) => ids.includes(f.id)).map((f) => ({ label: `${x.h.symbol}: ${f.title}`, value: usd(x.value), src: f.evidence.flatMap((e) => e.src ?? []) })));
@@ -304,6 +304,11 @@ export function runway(a: Analysis, monthlySpend: number): Runway {
 /** The most useful things to do, most urgent first. */
 export function topFixes(a: Analysis, results: RuleResult[], max = 4): string[] {
   const fixes = RULE_ORDER.flatMap((id) => results.filter((x) => x.id === id && x.status === "fail" && x.fix).map((x) => x.fix as string));
+  // Scam bait goes first: it's the one thing here that can cost everything in one click.
+  if (a.bait.length > 0) {
+    const where = a.bait[0].kind === "link" ? ` like ${a.bait[0].match}` : "";
+    fixes.unshift(`${plural(a.bait.length, "token")} in this wallet ${a.bait.length === 1 ? "is" : "are"} scam bait. Never visit the websites in their names${where}, and never connect your wallet or sign anything there: those sites are built to empty wallets.`);
+  }
   const junk = a.tiny.count + a.unpriced;
   if (junk > 0) {
     fixes.push(`Ignore the ${plural(junk, "tiny or unknown token")}. They usually arrive uninvited; never open links or websites that come with them.`);

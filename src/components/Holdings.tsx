@@ -316,6 +316,25 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
           {showAll ? `Show the top ${FIRST_ROWS} only` : `Show ${plural(hidden, "more holding")} (${usd(hiddenUsd)} in total)`}
         </button>
       )}
+      {a.bait.length > 0 && (
+        <div className="wc-bait" role="note" aria-labelledby="bait-h">
+          <p id="bait-h" className="wc-bait-h"><TriangleAlert size={15} color="var(--bad)" aria-hidden="true" />{plural(a.bait.length, "scam-bait token")} in this wallet</p>
+          <p>
+            Someone sent {a.bait.length === 1 ? "this token" : "these tokens"} to lure you to a website. Those sites ask you to connect your
+            wallet and sign, and that signature can empty it. Never visit them; you can simply ignore the tokens.
+          </p>
+          <ul>
+            {a.bait.slice(0, 8).map((b) => (
+              <li key={b.address}>
+                <b>{b.symbol}</b> <span className="wc-faint">{shortAddress(b.address)}</span>
+                <span>{b.kind === "link" ? "Website in its name:" : "Its name:"} <code className="wc-mono">{b.kind === "link" ? b.match : b.name}</code></span>
+                <Src ids={[b.src]} />
+              </li>
+            ))}
+          </ul>
+          {a.bait.length > 8 && <p className="wc-faint">and {a.bait.length - 8} more.</p>}
+        </div>
+      )}
       {junk > 0 && (
         <p className="wc-note">
           Not shown: {a.tiny.count > 0 && <>{plural(a.tiny.count, "tiny holding")} worth {usd(a.tiny.usd)} in total</>}

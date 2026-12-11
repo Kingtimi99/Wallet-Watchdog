@@ -305,6 +305,11 @@ export default function App() {
               <section className="wc-card wc-card-empty">
                 <h2 className="wc-card-h">{a.headline}</h2>
                 <p className="wc-card-s">{a.summary}</p>
+                {a.bait.length > 0 && (
+                  <p className="wc-card-s wc-bait-inline">
+                    {a.bait.length === 1 ? "One of them is" : `${a.bait.length} of them are`} scam bait, with a website or prize message in the name. Never visit those sites or connect your wallet to them.
+                  </p>
+                )}
               </section>
             )
           ) : (
