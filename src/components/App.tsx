@@ -226,7 +226,7 @@ export default function App() {
     <div className="wc-seg" role="group" aria-label="What do you want to check?">
       <button type="button" aria-pressed={screen === "personal"} onClick={() => setMode("personal")}><User size={14} aria-hidden="true" /> My wallet</button>
       <button type="button" aria-pressed={screen === "treasury"} onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> A treasury</button>
-      <button type="button" aria-pressed={screen === "coin"} onClick={() => setMode("coin")}><Coins size={14} aria-hidden="true" /> A coin<span className="wc-seg-more">&nbsp;before buying</span></button>
+      <button type="button" aria-pressed={screen === "coin"} onClick={() => setMode("coin")}><Coins size={14} aria-hidden="true" /> <span>A coin<span className="wc-seg-more"> before buying</span></span></button>
     </div>
   );
   if (screen === "coin") return <CoinCheck initial={init.coin} modeSwitch={modeSwitch} />;

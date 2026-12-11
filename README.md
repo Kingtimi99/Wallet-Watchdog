@@ -9,11 +9,11 @@ Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer A
   **Live demo:** https://your-app.vercel.app · **Demo video:** https://...
 -->
 
-![The first screen: a meme-coin wallet scores 30 out of 100, "At risk". Selling everything today would likely bring about $21,806, not the $35,679 on screen.](docs/screenshots/1-health-check.png)
+![The first screen: a meme-coin wallet scores 30 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
 
 ## Why
 
-A wallet app shows one big number: everything you hold, priced at today's price. That number assumes you could sell it all without moving the price. For small coins you can't. In the meme-coin example above (saved from the live CoinGecko API on 9 Dec 2026), the screen says **$35,679**, but selling everything at once would likely bring about **$21,806**. Only about $43,000 is waiting to buy its main coin.
+A wallet app shows one big number: everything you hold, priced at today's price. That number assumes you could sell it all without moving the price. For small coins you can't. In the meme-coin example above (saved from the live CoinGecko API on 11 Dec 2026), the screen says **$33,970**, but selling everything at once would likely bring about **$19,208**. Only about $33,000 is waiting to buy its main coin.
 
 Beginners also can't easily tell a copycat "USDC" from the real one, or know that someone can still freeze a coin they hold. Wallet Checkup turns all of this into a score, a few plain sentences and a short list of fixes. Nobody has to connect a wallet.
 
@@ -41,7 +41,7 @@ The examples (three wallets, three coins) are real, saved from the live API, and
 - **Since your last check**: check a wallet again and it shows what changed. This history stays in your browser.
 - **Help for first-timers**: "Where do I find my wallet address?" explains where to copy it. If someone pastes a secret recovery phrase or private key by mistake, the box clears it at once and explains why it must never be shared. An Ethereum address or a `.sol` name gets a clear hint instead of a generic error.
 
-![What it's really worth: a big mixed wallet shows $18,527,161 on screen, but selling everything today would likely bring $16,200,900. Bars show where the money gets lost, coin by coin, with a safe sale size for each.](docs/screenshots/2-really-worth.png)
+![What it's really worth: a big mixed wallet shows $17,415,461 on screen, but selling everything today would likely bring $15,198,206. Bars show where the money gets lost, coin by coin, with a safe sale size for each.](docs/screenshots/2-really-worth.png)
 
 ### Check a coin before you buy it
 
@@ -66,7 +66,7 @@ Each figure has a small ⓘ next to it that names the CoinGecko endpoint it came
 
 **Tap any coin** to see who is buying it: each trading pool, with how much SOL or dollar coins it holds. You also get the biggest sale that keeps the price slide under 1%, a 90-day price chart and the coin's safety facts.
 
-![One coin up close: about $65,262 is waiting to buy ZBCN across 6 pools, so selling all $1,095,478 at once would bring about $61,592. Selling $659 or less at a time keeps each sale's slide under 1%. A 90-day price chart and safety facts sit alongside.](docs/screenshots/4-coin-detail.png)
+![One coin up close: about $82,230 is waiting to buy ZBCN across 6 pools, so selling all $1,085,769 at once would bring about $76,441. Selling $831 or less at a time keeps each sale's slide under 1%. A 90-day price chart and safety facts sit alongside.](docs/screenshots/4-coin-detail.png)
 
 It also works on phones, has a dark mode and works with a keyboard. Every chart can also be read as a table.
 
@@ -117,7 +117,7 @@ safe sale size           = B / 99      (the biggest sale with a slide of 1% or l
 
 Here **V** is the dollar value you're selling and **B** is the money waiting to buy it. This is the standard x × y = k pool formula, written in dollars. Small sales barely move the price. Selling as much as the pool holds loses half.
 
-**Worked example**, using WEN in the meme-coin example wallet. The wallet holds **$32,221** of WEN, and about **$43,006** is waiting to buy it across 6 pools. Selling it all at once brings 43,006 × 32,221 / (43,006 + 32,221) ≈ **$18,420**, a **42.8%** slide. Selling **$434** or less at a time keeps each sale's slide at 1% or less.
+**Worked example**, using WEN in the meme-coin example wallet. The wallet holds **$30,596** of WEN, and about **$33,103** is waiting to buy it across 6 pools. Selling it all at once brings 33,103 × 30,596 / (33,103 + 30,596) ≈ **$15,900**, a **48.0%** slide. Selling **$334** or less at a time keeps each sale's slide at 1% or less.
 
 Dollar coins count as cash, and SOL and staked SOL count at full value. A coin is **Easy** to sell when selling all of it at once slides less than 2%. It gets **Some slide** under 10%. It's **Hard** to sell at 10% or more, and shows **No buyers** when nobody is buying.
 
@@ -133,7 +133,7 @@ Dollar coins count as cash, and SOL and staked SOL count at full value. A coin i
 
 Points scale evenly between the two ends. SOL and staked SOL count as one coin, because they rise and fall together. Dollar coins never count as the "biggest coin".
 
-**Red flags**, which cost points: a copycat, a honeypot warning, no buyers, still on its launchpad, and a freeze or mint power that's still active. For established coins (top 500 by market cap on CoinGecko), freeze and mint powers are only notes. **Notes**, which are shown but cost nothing: a coin under 30 days old, a small coin whose 10 biggest wallets hold half or more of it, a creator holding 5% or more, a GeckoTerminal trust score under 25, and far more sellers than buyers in the last 24 hours.
+**Red flags**, which cost points: a copycat, scam bait (a website or prize message in its name), a honeypot warning, no buyers, still on its launchpad, and a freeze or mint power that's still active. For established coins (top 500 by market cap on CoinGecko), freeze and mint powers are only notes. **Notes**, which are shown but cost nothing: a coin under 30 days old, a small coin whose 10 biggest wallets hold half or more of it, a creator holding 5% or more, a GeckoTerminal trust score under 25, and far more sellers than buyers in the last 24 hours.
 
 ### The worst real day
 

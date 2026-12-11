@@ -13,7 +13,7 @@ function HeroPlaceholder() {
         <div className="wc-seg" aria-hidden="true">
           <button type="button" aria-pressed="true" disabled><User size={14} /> My wallet</button>
           <button type="button" aria-pressed="false" disabled><Landmark size={14} /> A treasury</button>
-          <button type="button" aria-pressed="false" disabled><Coins size={14} /> A coin<span className="wc-seg-more">&nbsp;before buying</span></button>
+          <button type="button" aria-pressed="false" disabled><Coins size={14} /> <span>A coin<span className="wc-seg-more"> before buying</span></span></button>
         </div>
         <h1 className="wc-title">Is your Solana wallet healthy? Find out in seconds.</h1>
         <p className="wc-sub">
