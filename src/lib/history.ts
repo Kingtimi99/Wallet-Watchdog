@@ -1,4 +1,5 @@
 import type { Analysis, Status } from "./analyze";
+import { SOLANA_ADDRESS } from "./input";
 import type { WalletReport } from "./types";
 
 // "Since your last check": a few numbers per wallet, kept only in this browser (localStorage).
@@ -23,9 +24,11 @@ function load(): Store {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    // Storage can be edited by anyone with access to the browser: keep only real addresses
+    // (which also rules out keys like "__proto__") and well-formed entries.
     const store: Store = {};
     for (const [address, list] of Object.entries(raw)) {
-      if (Array.isArray(list)) store[address] = list.filter(isSnapshot);
+      if (SOLANA_ADDRESS.test(address) && Array.isArray(list)) store[address] = list.filter(isSnapshot).slice(-MAX_PER_WALLET);
     }
     return store;
   } catch {
@@ -49,6 +52,7 @@ export function snapshotOf(a: Analysis, report: WalletReport): Snapshot {
 
 /** Saves this check and returns the one before it, if there was one. */
 export function remember(address: string, snap: Snapshot): Snapshot | null {
+  if (!SOLANA_ADDRESS.test(address)) return null;
   const store = load();
   const list = (store[address] ?? []).filter((s) => s.at !== snap.at);
   const before = list.filter((s) => s.at < snap.at);

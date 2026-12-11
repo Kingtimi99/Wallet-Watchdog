@@ -78,7 +78,7 @@ How it's wired:
 
 - **One file talks to CoinGecko**: [`src/lib/server/coingecko.ts`](src/lib/server/coingecko.ts). It calls `https://pro-api.coingecko.com/api/v3` with the `x-cg-pro-api-key` header. The key comes from `COINGECKO_API_KEY` on the server and is never logged, returned or sent to the browser.
 - **Every answer is tagged** with its endpoint and the time it was fetched. Cached answers keep their original time, so a source tag never makes data look fresher than it is.
-- **Gentle on the API**: at most 8 calls at once, one retry after a rate limit or server error, a 9-second timeout, finished reports kept for 2 minutes, at most 8 fresh checks a minute per visitor, and one shared set of calls when two people check the same wallet.
+- **Gentle on the API**: at most 8 calls at once, one retry after a rate limit or server error, a 9-second timeout, finished reports kept for 2 minutes, and one shared set of calls when two people check the same wallet. Each visitor gets 8 fresh checks a minute, and all visitors together get 15 a minute and 1,000 a day on each server.
 - **Prices arrive with the balances**, so there's no separate price call. Price history for listed coins comes from CoinGecko's prices across all exchanges. On-chain charts follow a coin's busiest pool, and that can be faked, so they're only used for coins CoinGecko doesn't list.
 - **Plan**: the wallet balances endpoint needs the Analyst plan or higher. Without a key, the example wallets still work and live checks explain that they're switched off.
 
@@ -155,12 +155,13 @@ Then open http://localhost:3000. The example wallets work without a key. Live ch
 | Command | What it does |
 |---|---|
 | `npm run dev` | Runs the app locally |
-| `npm test` | Runs the unit tests: sell-price math, score, rules, audit report, history, address checks |
+| `npm test` | Runs the unit tests: sell-price math, score, rules, audit report, history, address checks and the security tests |
 | `npm run lint` | Checks the code style |
 | `npm run build` | Makes the production build |
 | `npm run snapshot` | Re-saves the three example wallets from the live API (needs the app running with a key; pass another address, like `npm run snapshot -- http://localhost:3001`, if it isn't on port 3000) |
+| `npm run check:security` | Checks a running copy's security headers and API refusals without using any API quota (pass the live address, like `npm run check:security -- https://your-app.vercel.app`) |
 
-**Deploy**: import the repo on Vercel, add `COINGECKO_API_KEY` as an environment variable, and deploy. Nothing else is needed.
+**Deploy**: import the repo on Vercel, add `COINGECKO_API_KEY` as an environment variable of type **Secret**, and deploy. Then follow the short [deployment checklist](SECURITY.md#deploying-safely-checklist): one free firewall rule, and one command to confirm the protections are live.
 
 ## Project structure
 
@@ -170,26 +171,38 @@ src/
   app/api/wallet/route.ts    the only API route: checks the address, limits visitors, builds the report
   lib/server/coingecko.ts    the only code that talks to CoinGecko: key, cache, retries, source tags
   lib/server/buildReport.ts  gathers balances, pools, safety facts and prices into one report
+  lib/server/guard.ts        request guards: visitor limits and the other-website check
   lib/analyze.ts             score, red flags, sell estimates, worst day (runs in the browser)
   lib/exit.ts                the sell-price math
   lib/policy.ts              rules, presets and share codes
   lib/audit.ts               the audit report (Markdown) and evidence file (JSON)
   lib/tokens.ts              known Solana addresses: dollar coins, staked SOL, famous tickers
+  lib/text.ts                cleans token names and sees through disguised tickers
+  lib/links.ts               links to Solscan, GeckoTerminal and CoinGecko, built only from checked values
   lib/history.ts             "since your last check", stored in your browser
   lib/input.ts               address box checks, including the pasted-secret guard
-  lib/__tests__/             unit tests
+  lib/__tests__/             unit tests, including the security tests
   components/                the screens
 public/samples/              the three example wallets, saved from the live API
+public/.well-known/          security.txt: where to report a security problem
 scripts/snapshot.mjs         re-saves those examples
+scripts/check-security.mjs   checks a running copy's security headers
+.github/                     automatic checks on every push, and weekly dependency updates
+next.config.ts               the security headers
+SECURITY.md                  how the app is protected, how to report a problem, deployment checklist
 ```
 
-## Privacy and safety
+## Privacy and security
 
 - **Read-only.** It never connects to a wallet, never asks for a seed phrase and can't move funds.
 - **Pasted secrets go nowhere.** Text that looks like a recovery phrase or private key is cleared in the browser as soon as it's pasted, before anything could be sent.
 - **The API key stays on the server.** The browser only talks to this app (its `/api/wallet` route and the saved examples), never to CoinGecko directly.
+- **Fake coins can't fool the screen.** Hidden characters are stripped from token names, and copycat checks see through look-alike letters, so a "USDC" spelled with a Cyrillic letter is still flagged as a fake.
+- **Locked-down pages.** Strict security headers block scripts from other sites, stop other sites from showing the page in a frame, and stop the page from sending data anywhere but this app. Other websites can't use its API either.
 - **No accounts and no tracking.** Your recent checks are kept in your browser's local storage, and **Forget** clears them. The server has no database. It only holds recent reports (reused for 2 minutes) and visitor counts (for the rate limit) in memory, and a server restart wipes them.
 - The wallet address you check is sent to CoinGecko to look it up.
+
+How each protection works, how it was tested, and how to report a problem: [SECURITY.md](SECURITY.md).
 
 ## Credits
 

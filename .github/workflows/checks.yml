@@ -1,0 +1,43 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only: this workflow can't push code, comment, or change releases or settings.
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Each action is pinned to an exact commit, so a moved tag can't swap in different code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install exactly what the lockfile lists, without install scripts
+        run: npm ci --ignore-scripts
+      - name: Check that every package is signed by the npm registry
+        run: npm audit signatures
+      - name: Check the app's packages for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests, including the security tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Type check
+        run: npx tsc --noEmit

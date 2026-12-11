@@ -1,0 +1,29 @@
+# Keeps dependencies up to date.
+# - Ordinary updates come once a week, bundled into one pull request, and only once a release has
+#   been public for 7 days, so a freshly hijacked package is usually caught before it lands here.
+# - Security fixes skip the wait. They need "Dependabot security updates" switched on in the
+#   repository's settings (see SECURITY.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"

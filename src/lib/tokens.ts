@@ -1,6 +1,9 @@
+import { tickerSkeleton } from "./text";
+
 // Known Solana tokens, matched by their official address (mint), never by name or symbol,
 // because copycat tokens love to reuse famous names like "USDC".
 // Every address here was checked against CoinGecko's onchain token data on 9 Dec 2026.
+// Lookups use Object.hasOwn, so an address like "constructor" can't match built-in object keys.
 
 export const NATIVE_SOL = "11111111111111111111111111111111";
 export const WSOL = "So11111111111111111111111111111111111111112";
@@ -31,13 +34,13 @@ export const STAKED_SOL: Record<string, Known> = {
 };
 
 export function isStable(mint: string): boolean {
-  return mint in STABLES;
+  return Object.hasOwn(STABLES, mint);
 }
 export function isSol(mint: string): boolean {
   return mint === NATIVE_SOL || mint === WSOL;
 }
 export function isStakedSol(mint: string): boolean {
-  return mint in STAKED_SOL;
+  return Object.hasOwn(STAKED_SOL, mint);
 }
 export function isSolFamily(mint: string): boolean {
   return isSol(mint) || isStakedSol(mint);
@@ -48,7 +51,9 @@ export function isSolFamily(mint: string): boolean {
 // defeats fake pools where a junk coin's price is pumped to make the pool look huge.
 export function exitAsset(mint: string): string | null {
   if (mint === WSOL) return "SOL";
-  return STABLES[mint]?.symbol ?? STAKED_SOL[mint]?.symbol ?? null;
+  if (isStable(mint)) return STABLES[mint].symbol;
+  if (isStakedSol(mint)) return STAKED_SOL[mint].symbol;
+  return null;
 }
 
 // Famous tickers that copycat tokens like to borrow.
@@ -80,15 +85,18 @@ const FAMOUS_NAMES: Record<string, string> = {
   PEPE: "Pepe", LTC: "Litecoin", DOT: "Polkadot", HYPE: "Hyperliquid", XLM: "Stellar", BCH: "Bitcoin Cash",
 };
 
+/**
+ * What a ticker reads as, for comparing with famous ones. "$WIF", "WIF" with a zero-width
+ * space hidden inside, "ＷＩＦ" (full-width) and "WІF" (Cyrillic І) all read as "WIF".
+ */
 export function normalizeSymbol(symbol: string): string {
-  return symbol.replace(/^\$+/, "").trim().toUpperCase();
+  return tickerSkeleton(symbol);
 }
 
 /** Returns the famous coin's name if this token borrows its ticker without being it. */
 export function copycatOf(mint: string, symbol: string, coingeckoId: string | null): string | null {
   const s = normalizeSymbol(symbol);
-  const real = NATIVE_FAMOUS[s];
-  if (real) return real.includes(mint) ? null : FAMOUS_NAMES[s];
+  if (Object.hasOwn(NATIVE_FAMOUS, s)) return NATIVE_FAMOUS[s].includes(mint) ? null : FAMOUS_NAMES[s];
   if (FOREIGN_FAMOUS.has(s) && !coingeckoId) return FAMOUS_NAMES[s];
   return null;
 }

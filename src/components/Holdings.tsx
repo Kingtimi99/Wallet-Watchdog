@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { Analysis, Flag, Row, Sellability } from "@/lib/analyze";
 import { amount, dayLabel, pct, plural, price, signedPct, usd } from "@/lib/format";
+import { coingeckoCoin, geckoTerminalPool, solscanToken } from "@/lib/links";
 import { WSOL, shortAddress } from "@/lib/tokens";
 import type { WalletReport } from "@/lib/types";
 import { PriceChart, Sparkline } from "./charts";
@@ -47,6 +48,12 @@ function TokenDetail({ r, report }: { r: Row; report: WalletReport }) {
   const chartSrc = h.history?.src ?? (r.group === "SOL" ? report.solHistory?.src : undefined);
   const pools = h.exit?.pools ?? [];
   const mint = h.kind === "sol" ? WSOL : h.address;
+  // Each link exists only if its address or id passes a strict format check.
+  const links = {
+    solscan: solscanToken(mint),
+    pool: pools[0] ? geckoTerminalPool(pools[0].address) : null,
+    coingecko: coingeckoCoin(h.coingeckoId),
+  };
 
   return (
     <div className="wc-detail">
@@ -93,18 +100,19 @@ function TokenDetail({ r, report }: { r: Row; report: WalletReport }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {pools.map((p) => (
-                    <tr key={p.address}>
-                      <td>
-                        <a href={`https://www.geckoterminal.com/solana/pools/${p.address}`} target="_blank" rel="noopener noreferrer">
-                          {p.name}
-                        </a>
-                      </td>
-                      <td>{dexName(p.dex)}</td>
-                      <td className="num">{usd(p.buyerUsd)} <span className="wc-faint">{p.exitAsset}</span></td>
-                      <td className="num">{p.buys24h ?? "—"} / {p.sells24h ?? "—"}</td>
-                    </tr>
-                  ))}
+                  {pools.map((p) => {
+                    const href = geckoTerminalPool(p.address);
+                    return (
+                      <tr key={p.address}>
+                        <td>
+                          {href ? <a href={href} target="_blank" rel="noopener noreferrer">{p.name}</a> : p.name}
+                        </td>
+                        <td>{dexName(p.dex)}</td>
+                        <td className="num">{usd(p.buyerUsd)} <span className="wc-faint">{p.exitAsset}</span></td>
+                        <td className="num">{p.buys24h ?? "—"} / {p.sells24h ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -155,16 +163,18 @@ function TokenDetail({ r, report }: { r: Row; report: WalletReport }) {
             {r.ageDays !== null && <><dt>Age (oldest pool)</dt><dd>{plural(r.ageDays, "day")}</dd></>}
           </dl>
           <div className="wc-links">
-            <a className="wc-btn" href={`https://solscan.io/token/${mint}`} target="_blank" rel="noopener noreferrer">
-              Solscan <ExternalLink size={12} aria-hidden="true" />
-            </a>
-            {pools[0] && (
-              <a className="wc-btn" href={`https://www.geckoterminal.com/solana/pools/${pools[0].address}`} target="_blank" rel="noopener noreferrer">
+            {links.solscan && (
+              <a className="wc-btn" href={links.solscan} target="_blank" rel="noopener noreferrer">
+                Solscan <ExternalLink size={12} aria-hidden="true" />
+              </a>
+            )}
+            {links.pool && (
+              <a className="wc-btn" href={links.pool} target="_blank" rel="noopener noreferrer">
                 GeckoTerminal <ExternalLink size={12} aria-hidden="true" />
               </a>
             )}
-            {h.coingeckoId && (
-              <a className="wc-btn" href={`https://www.coingecko.com/en/coins/${encodeURIComponent(h.coingeckoId)}`} target="_blank" rel="noopener noreferrer">
+            {links.coingecko && (
+              <a className="wc-btn" href={links.coingecko} target="_blank" rel="noopener noreferrer">
                 CoinGecko <ExternalLink size={12} aria-hidden="true" />
               </a>
             )}

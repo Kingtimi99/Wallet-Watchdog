@@ -10,6 +10,7 @@ import {
   PERSONAL_PRESETS, TREASURY_PRESETS, decodePolicy, encodePolicy, evaluate, topFixes, type Policy, type Preset,
 } from "@/lib/policy";
 import { DEFAULT_SAMPLE_ID, SAMPLES, sampleById } from "@/lib/samples";
+import { cleanReport } from "@/lib/text";
 import { shortAddress } from "@/lib/tokens";
 import type { ReportError, WalletReport } from "@/lib/types";
 import AuditPanel from "./Audit";
@@ -69,7 +70,7 @@ async function fetchReport(req: Req): Promise<WalletReport> {
   if (!body) throw new Error(req.kind === "live" ? "The server sent an unexpected answer. Please try again." : "This example isn't available right now.");
   if (body.ok !== true) throw new Error(body.error || "Something went wrong. Please try again.");
   if (body.version !== 2) throw new Error("This report was made by an older version of the app.");
-  return body;
+  return cleanReport(body);
 }
 
 function LoadingSteps() {

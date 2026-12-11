@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "Wallet Checkup", description },
 };
 
-const themeScript = `try{var t=localStorage.getItem("wc-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+// Runs before the page paints, so there's no flash of the wrong theme. Only "light" or "dark" is accepted.
+const themeScript = `try{var t=localStorage.getItem("wc-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

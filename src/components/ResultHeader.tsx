@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, Check, Copy, ExternalLink, History, Link2
 import type { Analysis } from "@/lib/analyze";
 import { signedPct, usd, utcStamp } from "@/lib/format";
 import type { Snapshot } from "@/lib/history";
+import { solscanAccount } from "@/lib/links";
 import { shortAddress } from "@/lib/tokens";
 import type { WalletReport } from "@/lib/types";
 
@@ -35,6 +36,7 @@ export default function ResultHeader({
   canGoLive: boolean;
 }) {
   const [copied, setCopied] = useState<"link" | "address" | null>(null);
+  const solscan = solscanAccount(report.address);
   const copy = async (what: "link" | "address") => {
     try {
       await navigator.clipboard.writeText(what === "link" ? window.location.href : report.address);
@@ -58,9 +60,11 @@ export default function ResultHeader({
           <button type="button" className="wc-icon-btn wc-no-print" onClick={() => copy("address")} aria-label="Copy wallet address">
             {copied === "address" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
           </button>
-          <a className="wc-icon-btn wc-no-print" href={`https://solscan.io/account/${report.address}`} target="_blank" rel="noopener noreferrer" aria-label="Open this wallet on Solscan">
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
+          {solscan && (
+            <a className="wc-icon-btn wc-no-print" href={solscan} target="_blank" rel="noopener noreferrer" aria-label="Open this wallet on Solscan">
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          )}
         </div>
         <div className="wc-actions wc-no-print">
           {live ? (

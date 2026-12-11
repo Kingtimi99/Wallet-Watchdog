@@ -313,7 +313,9 @@ export function topFixes(a: Analysis, results: RuleResult[], max = 4): string[] 
 
 // ---------- shareable links ----------
 
-const BY_CODE = Object.fromEntries(Object.entries(RULES).map(([id, s]) => [s.code, id as RuleId]));
+// A Map, not a plain object: share links are untrusted, and a code like "constructor" or
+// "__proto__" must not find JavaScript's built-in object keys.
+const BY_CODE = new Map(Object.entries(RULES).map(([id, s]) => [s.code, id as RuleId]));
 
 /** "ms-30.st-20.fz-1.sp-15000": short enough to share, readable enough to trust. */
 export function encodePolicy(p: Policy): string {
@@ -331,7 +333,7 @@ export function decodePolicy(s: string | null | undefined): Policy | null {
     const n = Number(raw);
     if (!Number.isFinite(n)) continue;
     if (code === "sp") spend = Math.max(0, Math.min(1e12, n));
-    const id = BY_CODE[code];
+    const id = BY_CODE.get(code);
     if (id) on[id] = Math.min(RULES[id].max, Math.max(RULES[id].min, n));
   }
   if (Object.keys(on).length === 0 && spend === 0) return null;

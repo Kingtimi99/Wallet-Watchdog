@@ -1,5 +1,8 @@
 import "server-only";
 import { cg, cgOptional, type Fetched } from "./coingecko";
+import { SOLANA_ADDRESS } from "@/lib/input";
+import { isCoinGeckoId } from "@/lib/links";
+import { cleanText } from "@/lib/text";
 import { exitAsset, isSol, isStable, isStakedSol, NATIVE_SOL, WSOL } from "@/lib/tokens";
 import type {
   AssetKind, ExitData, ExitPool, Holding, MarketData, PriceHistory, SafetyData, Source, WalletReport,
@@ -75,10 +78,13 @@ const mintOf = (rel?: Rel): string | null => {
   const i = id.indexOf("_");
   return i >= 0 ? id.slice(i + 1) : id;
 };
+// Names and symbols are written by token creators: remove hidden characters, then shorten.
 const clip = (s: unknown, n: number, fallback: string) => {
-  const t = typeof s === "string" ? s.trim() : "";
+  const t = typeof s === "string" ? cleanText(s) : "";
   return t ? (t.length > n ? `${t.slice(0, n - 1)}…` : t) : fallback;
 };
+// Addresses from API answers go into request paths and links only if they're well-formed.
+const isAddress = (a: unknown): a is string => typeof a === "string" && SOLANA_ADDRESS.test(a);
 const safeImage = (u?: string | null) => (u && /^https:\/\//.test(u) ? u : null);
 
 function kindOf(mint: string): AssetKind {
@@ -101,7 +107,7 @@ function toHolding(b: RawBalance, src: string): Holding {
     priceUsd: num(b.price_usd),
     valueUsd: num(b.value_usd),
     change24hPct: num(b.h24_price_change_percentage),
-    coingeckoId: b.coingecko_coin_id ?? null,
+    coingeckoId: isCoinGeckoId(b.coingecko_coin_id) ? b.coingecko_coin_id : null,
     src,
   };
 }
@@ -204,7 +210,7 @@ function usablePools(mint: string, list: RawPool[]) {
     const other = exitSide === "quote" ? quote : exitSide === "base" ? base : null;
     const asset = other ? exitAsset(other) : null;
     const address = pool.attributes?.address;
-    if (!asset || !exitSide || !address) {
+    if (!asset || !exitSide || !isAddress(address)) {
       skipped += 1;
       continue;
     }
@@ -233,7 +239,7 @@ export async function buildReport(address: string): Promise<WalletReport> {
 
   // 2) Pick the coins worth a closer look: the biggest ones that aren't SOL or dollar coins.
   const tokens = holdings
-    .filter((h) => h.kind === "token" && (h.valueUsd ?? 0) >= MIN_DETAIL_USD)
+    .filter((h) => h.kind === "token" && (h.valueUsd ?? 0) >= MIN_DETAIL_USD && isAddress(h.address))
     .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
   const detailed = tokens.slice(0, DETAILED);
   const withHistory = detailed.slice(0, WITH_HISTORY);
