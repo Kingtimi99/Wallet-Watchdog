@@ -2,7 +2,7 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import { browser } from "react-dom";
-import { Check, CircleHelp, Database, History, Landmark, LoaderCircle, Lock, Search, User } from "lucide-react";
+import { Check, CircleHelp, Coins, Database, History, Landmark, LoaderCircle, Lock, Search, User } from "lucide-react";
 import { analyze } from "@/lib/analyze";
 import { forgetChecks, recentChecks, remember, snapshotOf, type RecentCheck, type Snapshot } from "@/lib/history";
 import { checkAddressInput, looksSecret, SECRET_WARNING, SOLANA_ADDRESS } from "@/lib/input";
@@ -14,14 +14,16 @@ import { cleanReport } from "@/lib/text";
 import { shortAddress } from "@/lib/tokens";
 import type { ReportError, WalletReport } from "@/lib/types";
 import AuditPanel from "./Audit";
+import CoinCheck, { readCoinReq } from "./CoinCheck";
 import HealthCard, { STATUS } from "./HealthCard";
 import HoldingsSection from "./Holdings";
 import ResultHeader from "./ResultHeader";
 import RulesSection from "./Rules";
-import { FixesSection, MethodSection, MoneySection, ScoreSection } from "./Sections";
+import { FixesSection, LoadingSteps, MethodSection, MoneySection, ScoreSection } from "./Sections";
 import { SourcesProvider } from "./Src";
 
 type Mode = "personal" | "treasury";
+type Screen = Mode | "coin";
 type Req = { kind: "sample"; id: string } | { kind: "live"; address: string };
 type PolicyState = { presetId: string | null; policy: Policy };
 
@@ -39,7 +41,14 @@ const STEPS = [
 
 function readUrl() {
   const q = new URLSearchParams(window.location.search);
-  const mode: Mode = q.get("mode") === "treasury" ? "treasury" : "personal";
+  const screen: Screen = q.get("mode") === "treasury" ? "treasury" : q.get("mode") === "coin" ? "coin" : "personal";
+  const mode: Mode = screen === "coin" ? "personal" : screen;
+  const coin = readCoinReq(screen === "coin" ? q : new URLSearchParams());
+  // In coin mode, the address and sample in the link belong to the coin check.
+  if (screen === "coin") {
+    q.delete("address");
+    q.delete("sample");
+  }
   const address = q.get("address")?.trim() ?? "";
   const live = SOLANA_ADDRESS.test(address);
   const req: Req = live ? { kind: "live", address } : { kind: "sample", id: sampleById(q.get("sample"))?.id ?? DEFAULT_SAMPLE_ID };
@@ -50,7 +59,7 @@ function readUrl() {
   };
   const policies: Record<Mode, PolicyState> = { personal: start("personal"), treasury: start("treasury") };
   if (fromLink) policies[mode] = { presetId: matchPreset(mode, fromLink), policy: fromLink };
-  return { mode, req, policies, address: live ? address : "" };
+  return { screen, coin, mode, req, policies, address: live ? address : "" };
 }
 
 async function fetchReport(req: Req): Promise<WalletReport> {
@@ -73,29 +82,16 @@ async function fetchReport(req: Req): Promise<WalletReport> {
   return cleanReport(body);
 }
 
-function LoadingSteps() {
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 1700);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <ol className="wc-steps" aria-live="polite">
-      {STEPS.map((s, i) => (
-        <li key={s} className={i < step ? "is-done" : i === step ? "is-now" : ""}>
-          {i < step ? <Check size={14} aria-hidden="true" /> : i === step ? <LoaderCircle size={14} className="wc-spin" aria-hidden="true" /> : <span className="wc-dot" aria-hidden="true" />}
-          {s}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export default function App() {
   use(browser("Reads the wallet address from the link and your past checks from this browser."));
 
   const [init] = useState(readUrl);
-  const [mode, setMode] = useState<Mode>(init.mode);
+  const [mode, setModeState] = useState<Mode>(init.mode);
+  const [screen, setScreen] = useState<Screen>(init.screen);
+  const setMode = (m: Screen) => {
+    setScreen(m);
+    if (m !== "coin") setModeState(m);
+  };
   const [req, setReq] = useState<Req>(init.req);
   const [input, setInput] = useState(init.address);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -127,7 +123,9 @@ export default function App() {
   }, [req]);
 
   // Keep the address bar shareable: it always reproduces what's on screen.
+  // (The coin check keeps its own part of the address bar.)
   useEffect(() => {
+    if (screen === "coin") return;
     const q = new URLSearchParams();
     if (req.kind === "live") q.set("address", req.address);
     else if (req.id !== DEFAULT_SAMPLE_ID) q.set("sample", req.id);
@@ -136,7 +134,7 @@ export default function App() {
     if (ps.presetId !== DEFAULT_PRESET[mode] || ps.policy.monthlySpend > 0) q.set("policy", encodePolicy(ps.policy) || "none");
     const next = q.toString() ? `${window.location.pathname}?${q}` : window.location.pathname;
     if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
-  }, [req, mode, policies]);
+  }, [req, mode, policies, screen]);
 
   // Printing opens the collapsed evidence so the paper copy shows it.
   useEffect(() => {
@@ -224,14 +222,20 @@ export default function App() {
     ? ["rules", "audit", "fixes", "money", "score", "holdings", "method"]
     : ["money", "score", "fixes", "rules", "holdings", "method"];
 
+  const modeSwitch = (
+    <div className="wc-seg" role="group" aria-label="What do you want to check?">
+      <button type="button" aria-pressed={screen === "personal"} onClick={() => setMode("personal")}><User size={14} aria-hidden="true" /> My wallet</button>
+      <button type="button" aria-pressed={screen === "treasury"} onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> A treasury</button>
+      <button type="button" aria-pressed={screen === "coin"} onClick={() => setMode("coin")}><Coins size={14} aria-hidden="true" /> A coin<span className="wc-seg-more">&nbsp;before buying</span></button>
+    </div>
+  );
+  if (screen === "coin") return <CoinCheck initial={init.coin} modeSwitch={modeSwitch} />;
+
   return (
     <SourcesProvider sources={report?.sources ?? []}>
       <div className="wc-hero">
         <div className="wc-hero-l wc-no-print">
-          <div className="wc-seg" role="group" aria-label="Who is this check for?">
-            <button type="button" aria-pressed={!treasury} onClick={() => setMode("personal")}><User size={14} aria-hidden="true" /> For me</button>
-            <button type="button" aria-pressed={treasury} onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> For a treasury</button>
-          </div>
+          {modeSwitch}
           <h1 className="wc-title">
             {treasury ? "Check a treasury wallet against your policy." : "Is your Solana wallet healthy? Find out in seconds."}
           </h1>
@@ -252,7 +256,7 @@ export default function App() {
             </button>
           </form>
           {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
-          {liveBusy && <LoadingSteps key={req.address} />}
+          {liveBusy && <LoadingSteps key={req.address} steps={STEPS} />}
           {!treasury && (
             <details className="wc-help">
               <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find my wallet address?</summary>

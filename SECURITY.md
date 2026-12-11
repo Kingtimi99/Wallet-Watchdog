@@ -57,13 +57,13 @@ Anyone can create a Solana token and give it any name, including names built to 
 - **Names can't confuse lookups.** The lists of known coins use lookups that ignore JavaScript's built-in names, so a token called `__proto__` or `constructor` is just a name. Share links that contain such names are ignored.
 - **Addresses from the API are checked** against the Solana address format before they're used in API calls or links.
 
-### The API route
+### The API routes
 
-`/api/wallet` is the only server route. See [`src/app/api/wallet/route.ts`](src/app/api/wallet/route.ts), with helpers in [`src/lib/server/guard.ts`](src/lib/server/guard.ts).
+There are two server routes: `/api/wallet` checks a wallet and `/api/coin` checks one coin. See [`src/app/api/wallet/route.ts`](src/app/api/wallet/route.ts) and [`src/app/api/coin/route.ts`](src/app/api/coin/route.ts), with helpers in [`src/lib/server/guard.ts`](src/lib/server/guard.ts). Both work the same way:
 
 - **It only reads.** It accepts `GET` and nothing else, and the address must match the Solana address format before anything happens.
 - **Other websites can't use it** through their visitors' browsers. Requests that the browser marks as coming from another site get `403`.
-- **The API quota is protected.** Each visitor gets 8 fresh checks a minute. All visitors together get 15 a minute and 1,000 a day on each server. Two people checking the same wallet share one check, and a finished report is reused for 2 minutes. Flooding the limiter with fake visitors can't reset it: when its list is full, new visitors wait.
+- **The API quota is protected.** Wallet checks: each visitor gets 8 fresh checks a minute, and all visitors together get 15 a minute and 1,000 a day on each server. Coin checks use about 6 CoinGecko calls instead of 20 to 40, so they allow 12 a minute per visitor, 30 a minute and 2,000 a day in total. Two people checking the same wallet or coin share one check, and a finished result is reused for 2 minutes. Flooding the limiter with fake visitors can't reset it: when its list is full, new visitors wait.
 - **Visitors can't fake their IP address on Vercel.** Vercel overwrites the `X-Forwarded-For` header to prevent spoofing ([Vercel docs](https://vercel.com/docs/headers/request-headers#x-forwarded-for)). On other hosts, the shared per-minute and per-day limits still apply.
 - **Answers are never cached** (`Cache-Control: no-store`), and "busy" answers say when to try again (`Retry-After`).
 - **Calls to CoinGecko are bounded**: a 9-second timeout, at most 8 at once, one retry, and a fixed number of coins examined per wallet.
@@ -90,7 +90,7 @@ Anyone can create a Solana token and give it any name, including names built to 
 ## Deploying safely: checklist
 
 1. **Add the key as a Secret.** On Vercel, open the project's **Environment Variables**, add `COINGECKO_API_KEY` and choose the type **Secret**, so its value can't be read back after saving. Add it to **Production** only, so preview deployments show just the example wallets and can't spend the quota.
-2. **Add one firewall rule.** It's free on every Vercel plan. The app's own limits live in each server's memory, and Vercel can run several servers at once, so add one shared limit in front of them. Open **Firewall**, then **Configure** and **New Rule**. Set: if **Request Path** equals `/api/wallet`, then **Rate Limit**, fixed window of **60 seconds**, **10 requests**, counted by **IP**, action **Too Many Requests (429)**. Save, then **Review Changes** and **Publish**.
+2. **Add one firewall rule.** It's free on every Vercel plan. The app's own limits live in each server's memory, and Vercel can run several servers at once, so add one shared limit in front of them. Open **Firewall**, then **Configure** and **New Rule**. Set: if **Request Path** starts with `/api/`, then **Rate Limit**, fixed window of **60 seconds**, **10 requests**, counted by **IP**, action **Too Many Requests (429)**. Save, then **Review Changes** and **Publish**.
 3. **Check the live site** after each deploy: `npm run check:security -- https://your-app.vercel.app`. Every line should say PASS.
 4. **Turn on GitHub's security features.** In the repository's **Settings**, open **Advanced Security** and enable **Private vulnerability reporting**, **Dependabot alerts**, **Dependabot security updates**, and **Secret scanning** with **Push protection** (it blocks pushes that contain a key). Code scanning with CodeQL's default setup is a good extra.
 5. **Look at your CoinGecko usage** in the CoinGecko developer dashboard now and then.

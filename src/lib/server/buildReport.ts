@@ -1,11 +1,11 @@
 import "server-only";
-import { cg, cgOptional, type Fetched } from "./coingecko";
+import { CoinGeckoError, cg, cgOptional, type Fetched } from "./coingecko";
 import { SOLANA_ADDRESS } from "@/lib/input";
 import { isCoinGeckoId } from "@/lib/links";
 import { cleanText } from "@/lib/text";
 import { exitAsset, isSol, isStable, isStakedSol, NATIVE_SOL, WSOL } from "@/lib/tokens";
 import type {
-  AssetKind, ExitData, ExitPool, Holding, MarketData, PriceHistory, SafetyData, Source, WalletReport,
+  AssetKind, CoinReport, ExitData, ExitPool, Holding, MarketData, PriceHistory, SafetyData, Source, WalletReport,
 } from "@/lib/types";
 
 // Builds a WalletReport from CoinGecko's onchain API. This file only gathers and tidies data;
@@ -21,6 +21,7 @@ const HOLDER_DATA_MAX_AGE_DAYS = 30;
 
 const TTL = {
   balances: 2 * 60_000,
+  token: 2 * 60_000,
   pools: 10 * 60_000,
   composition: 10 * 60_000,
   info: 30 * 60_000,
@@ -58,6 +59,15 @@ type RawInfo = {
       holders?: { count?: number | null; distribution_percentage?: { top_10?: string | null }; last_updated?: string | null };
       developer_holding_percentage?: string | null;
       launchpad_details?: { completed?: boolean } | null;
+    };
+  };
+};
+type RawToken = {
+  data?: {
+    attributes?: {
+      address?: string; name?: string; symbol?: string; coingecko_coin_id?: string | null;
+      price_usd?: string | null; fdv_usd?: string | null; market_cap_usd?: string | null;
+      total_reserve_in_usd?: string | null; volume_usd?: { h24?: string | null };
     };
   };
 };
@@ -220,41 +230,35 @@ function usablePools(mint: string, list: RawPool[]) {
   return { usable: usable.slice(0, POOLS_PER_COIN), skipped, oldest, seen: list.length };
 }
 
-export async function buildReport(address: string): Promise<WalletReport> {
+type Track = <T>(f: Fetched<T> | null) => Fetched<T> | null;
+
+/** Remembers where each piece of data came from, so the report can list its sources. */
+function sourceTracker() {
   const sources = new Map<string, Source>();
-  // Remembers where each piece of data came from, so the report can list its sources.
-  const track = <T>(f: Fetched<T> | null): Fetched<T> | null => {
+  const track: Track = (f) => {
     if (f) sources.set(f.source.id, f.source);
     return f;
   };
-  const notes: string[] = [];
+  return { track, list: () => [...sources.values()] };
+}
 
-  // 1) What's in the wallet. Required: if this fails, the whole check fails.
-  const bal = track(
-    await cg<RawBalances>(`/onchain/wallets/${address}/balances?networks=solana&per_page=100`, "Wallet balances", TTL.balances)
-  )!;
-  const attrs = bal.data.data?.attributes;
-  const rawList = Array.isArray(attrs?.balances) ? attrs.balances : [];
-  const holdings = mergeSol(rawList.map((b) => toHolding(b, bal.source.id)));
-
-  // 2) Pick the coins worth a closer look: the biggest ones that aren't SOL or dollar coins.
-  const tokens = holdings
-    .filter((h) => h.kind === "token" && (h.valueUsd ?? 0) >= MIN_DETAIL_USD && isAddress(h.address))
-    .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
-  const detailed = tokens.slice(0, DETAILED);
-  const withHistory = detailed.slice(0, WITH_HISTORY);
-  const holdsSol = holdings.some((h) => (h.kind === "sol" || h.kind === "staked-sol") && (h.valueUsd ?? 0) >= MIN_DETAIL_USD);
-  const coinIds = [...new Set([...detailed.map((h) => h.coingeckoId), holdsSol ? "solana" : null].filter(Boolean))] as string[];
+/**
+ * Looks closely at some coins: who is waiting to buy them (pools), safety info, price history
+ * and market data. Fills in exit, safety, history and market on each holding. Used by both the
+ * wallet check and the coin check, so both judge a coin from exactly the same data.
+ */
+async function lookCloser(detailed: Holding[], withHistory: Holding[], opts: { solToo: boolean }, track: Track) {
+  const coinIds = [...new Set([...detailed.map((h) => h.coingeckoId), opts.solToo ? "solana" : null].filter(Boolean))] as string[];
   const label = (h: Holding) => h.symbol.slice(0, 16);
 
-  // 3) Everything else at once: pools, safety info, price history and market data.
+  // Everything at once: pools, safety info, price history and market data.
   const [poolLists, infos, histories, solHist, markets] = await Promise.all([
     Promise.all(detailed.map((h) =>
       cgOptional<RawPoolList>(`/onchain/networks/solana/tokens/${h.address}/pools`, `Trading pools for ${label(h)}`, TTL.pools))),
     Promise.all(detailed.map((h) =>
       cgOptional<RawInfo>(`/onchain/networks/solana/tokens/${h.address}/info`, `Safety info for ${label(h)}`, TTL.info))),
     Promise.all(withHistory.map((h) => fetchHistory(h, label(h)))),
-    holdsSol ? fetchHistory({ address: WSOL, coingeckoId: "solana" }, "SOL") : Promise.resolve(null),
+    opts.solToo ? fetchHistory({ address: WSOL, coingeckoId: "solana" }, "SOL") : Promise.resolve(null),
     coinIds.length
       ? cgOptional<RawMarket[]>(
           `/coins/markets?vs_currency=usd&ids=${coinIds.map(encodeURIComponent).join(",")}&per_page=250`,
@@ -262,7 +266,7 @@ export async function buildReport(address: string): Promise<WalletReport> {
       : Promise.resolve(null),
   ]);
 
-  // 4) For the pools we'll use, fetch how much SOL / dollar coins actually sit in each one.
+  // For the pools we'll use, fetch how much SOL / dollar coins actually sit in each one.
   const picks = detailed.map((h, i) => {
     const list = track(poolLists[i])?.data.data;
     return Array.isArray(list) ? usablePools(h.address, list) : null;
@@ -350,8 +354,33 @@ export async function buildReport(address: string): Promise<WalletReport> {
     }
   }
   for (const h of detailed) h.market = h.coingeckoId ? byId.get(h.coingeckoId) ?? null : null;
+  return { failed, solHistory, byId };
+}
 
-  // 5) Say plainly what we couldn't do.
+export async function buildReport(address: string): Promise<WalletReport> {
+  const { track, list: sources } = sourceTracker();
+  const notes: string[] = [];
+
+  // 1) What's in the wallet. Required: if this fails, the whole check fails.
+  const bal = track(
+    await cg<RawBalances>(`/onchain/wallets/${address}/balances?networks=solana&per_page=100`, "Wallet balances", TTL.balances)
+  )!;
+  const attrs = bal.data.data?.attributes;
+  const rawList = Array.isArray(attrs?.balances) ? attrs.balances : [];
+  const holdings = mergeSol(rawList.map((b) => toHolding(b, bal.source.id)));
+
+  // 2) Pick the coins worth a closer look: the biggest ones that aren't SOL or dollar coins.
+  const tokens = holdings
+    .filter((h) => h.kind === "token" && (h.valueUsd ?? 0) >= MIN_DETAIL_USD && isAddress(h.address))
+    .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
+  const detailed = tokens.slice(0, DETAILED);
+  const withHistory = detailed.slice(0, WITH_HISTORY);
+  const holdsSol = holdings.some((h) => (h.kind === "sol" || h.kind === "staked-sol") && (h.valueUsd ?? 0) >= MIN_DETAIL_USD);
+
+  // 3) Pools, safety, history and market data for those coins.
+  const { failed, solHistory, byId } = await lookCloser(detailed, withHistory, { solToo: holdsSol }, track);
+
+  // 4) Say plainly what we couldn't do.
   const total = Number(attrs?.total_holdings ?? holdings.length);
   if (total > rawList.length) {
     notes.push(`This wallet has ${total} token accounts. CoinGecko returns them most valuable first; we counted the top ${rawList.length}.`);
@@ -374,7 +403,56 @@ export async function buildReport(address: string): Promise<WalletReport> {
     holdings,
     solHistory,
     solMarket: byId.get("solana") ?? null,
-    sources: [...sources.values()],
+    sources: sources(),
+    notes,
+  };
+}
+
+/**
+ * Checks one coin before someone buys it: its own details (name, price, market size), then the
+ * same pool, safety, history and market lookups a wallet check makes for each coin it holds.
+ */
+export async function buildCoinReport(mint: string): Promise<CoinReport> {
+  const { track, list: sources } = sourceTracker();
+  const notes: string[] = [];
+
+  // 1) The coin itself. Required: CoinGecko answers 404 for addresses that aren't coins it knows.
+  const tok = track(await cg<RawToken>(`/onchain/networks/solana/tokens/${mint}`, "Coin details", TTL.token))!;
+  const a = tok.data.data?.attributes;
+  if (!a) throw new CoinGeckoError("No coin data", 404);
+  const kind = kindOf(mint);
+  const coin: Holding = {
+    address: mint,
+    symbol: clip(a.symbol, 20, "?"),
+    name: clip(a.name, 60, "Unknown token"),
+    kind,
+    balance: null,
+    priceUsd: num(a.price_usd),
+    valueUsd: null,
+    change24hPct: null,
+    coingeckoId: isCoinGeckoId(a.coingecko_coin_id) ? a.coingecko_coin_id : null,
+    src: tok.source.id,
+  };
+
+  // 2) Pools, safety, history and market data: exactly what a wallet check uses.
+  const { failed, solHistory, byId } = await lookCloser([coin], [coin], { solToo: kind !== "token" && kind !== "stable" }, track);
+  if (failed.pools.length) notes.push("Its trading pools couldn't be loaded, so we can't say how easy it is to sell.");
+  if (failed.info.length) notes.push("Its safety info couldn't be loaded, so some checks are missing.");
+
+  return {
+    ok: true,
+    version: 1,
+    kind: "coin",
+    address: mint,
+    fetchedAt: tok.source.fetchedAt,
+    coin,
+    priceUsd: coin.priceUsd,
+    marketCapUsd: num(a.market_cap_usd),
+    fdvUsd: num(a.fdv_usd),
+    volume24hUsd: num(a.volume_usd?.h24),
+    solHistory,
+    solMarket: byId.get("solana") ?? null,
+    sources: sources(),
     notes,
   };
 }

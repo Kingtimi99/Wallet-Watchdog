@@ -22,17 +22,19 @@ Beginners also can't easily tell a copycat "USDC" from the real one, or know tha
 1. Open the live demo. It starts on a **real meme-coin wallet**, so you see a full result before typing anything.
 2. Click **Staked-SOL saver** or **Big mixed wallet** to compare two very different real wallets.
 3. Paste any Solana wallet address and press **Check wallet** for a live check. It takes a few seconds.
-4. Switch to **For a treasury** to test the wallet against a policy and download a dated audit report.
+4. Switch to **A treasury** to test the wallet against a policy and download a dated audit report.
+5. Switch to **A coin before buying** and click **A copycat** to see a fake WIF caught by its address.
 
-The three examples are real wallets, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key.
+The examples (three wallets, three coins) are real, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key.
 
 ## What you get
 
-### For me: the personal check
+### My wallet: the personal check
 
 - **A health score out of 100**: Healthy (75 and up), Needs attention (50 to 74) or At risk (under 50). It's made of five parts, and you can see each one.
 - **"If you sold everything today"**: the cash you'd likely get, next to the value on screen, and which coins lose the difference.
 - **Red flags in plain words**: copycats of famous coins, honeypots, coins nobody is buying, coins someone can freeze or create more of, and coins still on their launchpad.
+- **Scam-bait warnings**: free tokens named like "Claim at jup-drop.xyz" lure people to sites that empty wallets. Every token is checked, including tiny ones the list hides, and the app says plainly never to visit those sites. Hidden characters and disguised dots ("claim[.]site") don't get past it.
 - **A bad-day slider** ("if prices fell 30%…") and the **worst real day of the last 90**, replayed on what the wallet holds today.
 - **Top fixes**, each one tied to the rule it fixes.
 - **Your own rules**: pick Play it safe, Balanced or I take risks, or set your own limits. Each rule passes or fails and shows its evidence.
@@ -41,7 +43,15 @@ The three examples are real wallets, saved from the live API, and each one shows
 
 ![What it's really worth: a big mixed wallet shows $18,527,161 on screen, but selling everything today would likely bring $16,200,900. Bars show where the money gets lost, coin by coin, with a safe sale size for each.](docs/screenshots/2-really-worth.png)
 
-### For a treasury: DAOs, teams and funds
+### Check a coin before you buy it
+
+Paste a coin's address and get a verdict: **Likely a scam**, **High risk**, **Things to watch** or **No red flags**. It uses the same rules as the wallet check, so a coin gets the same answer either way.
+
+- **The checklist**: is it the real coin or a copycat (matched by address, never by name)? Scam bait in its name? A honeypot? Are buyers waiting? Can someone freeze it or create more? How old is it, and who holds it? Each answer shows its source, and missing data says "Not known".
+- **"If you bought $1,000 and sold it all at once"**: what you'd get back at today's price, for $100, $1,000 or $10,000, worked out from the buyers waiting in its pools.
+- **Three real examples**: a well-known coin (JUP), a small meme coin with few buyers (WEN), and a copycat using the WIF ticker, found in a real wallet.
+
+### A treasury: DAOs, teams and funds
 
 - **Policy check**: start from the Conservative or Growth preset, or set your own limits. Add your monthly spending to see how many months the dollar coins cover.
 - **Pass, Fail or Can't tell** for each rule, with the evidence behind it and a fix. When data is missing the rule says "Can't tell" instead of guessing.
@@ -67,6 +77,7 @@ All data comes from the CoinGecko API, called only from server code. A full chec
 | What we need | Endpoint | Kept for |
 |---|---|---|
 | What the wallet holds, with prices and values | `GET /onchain/wallets/{address}/balances?networks=solana&per_page=100` | 2 min |
+| A coin's name, price and market value (coin check) | `GET /onchain/networks/solana/tokens/{mint}` | 2 min |
 | Each coin's trading pools | `GET /onchain/networks/solana/tokens/{mint}/pools` | 10 min |
 | How much SOL or dollar coins each pool holds | `GET /onchain/networks/solana/pools/multi/{pools}?include_composition=true` (up to 50 pools a call) | 10 min |
 | Safety facts: freeze and mint powers, honeypot check, holders, launchpad status, trust score | `GET /onchain/networks/solana/tokens/{mint}/info` | 30 min |
@@ -158,7 +169,7 @@ Then open http://localhost:3000. The example wallets work without a key. Live ch
 | `npm test` | Runs the unit tests: sell-price math, score, rules, audit report, history, address checks and the security tests |
 | `npm run lint` | Checks the code style |
 | `npm run build` | Makes the production build |
-| `npm run snapshot` | Re-saves the three example wallets from the live API (needs the app running with a key; pass another address, like `npm run snapshot -- http://localhost:3001`, if it isn't on port 3000) |
+| `npm run snapshot` | Re-saves the example wallets and coins from the live API (needs the app running with a key; pass another address, like `npm run snapshot -- http://localhost:3001`, if it isn't on port 3000) |
 | `npm run check:security` | Checks a running copy's security headers and API refusals without using any API quota (pass the live address, like `npm run check:security -- https://your-app.vercel.app`) |
 
 **Deploy**: import the repo on Vercel, add `COINGECKO_API_KEY` as an environment variable of type **Secret**, and deploy. Then follow the short [deployment checklist](SECURITY.md#deploying-safely-checklist): one free firewall rule, and one command to confirm the protections are live.
@@ -168,11 +179,14 @@ Then open http://localhost:3000. The example wallets work without a key. Live ch
 ```
 src/
   app/page.tsx               page shell: header, footer, CoinGecko attribution
-  app/api/wallet/route.ts    the only API route: checks the address, limits visitors, builds the report
+  app/api/wallet/route.ts    wallet check route: checks the address, limits visitors, builds the report
+  app/api/coin/route.ts      coin check route, with the same protections
   lib/server/coingecko.ts    the only code that talks to CoinGecko: key, cache, retries, source tags
-  lib/server/buildReport.ts  gathers balances, pools, safety facts and prices into one report
+  lib/server/buildReport.ts  gathers balances, pools, safety facts and prices (for a wallet or one coin)
   lib/server/guard.ts        request guards: visitor limits and the other-website check
   lib/analyze.ts             score, red flags, sell estimates, worst day (runs in the browser)
+  lib/coin.ts                the coin check's verdict and checklist
+  lib/bait.ts                spots scam-bait token names (websites, prize messages)
   lib/exit.ts                the sell-price math
   lib/policy.ts              rules, presets and share codes
   lib/audit.ts               the audit report (Markdown) and evidence file (JSON)
@@ -183,7 +197,7 @@ src/
   lib/input.ts               address box checks, including the pasted-secret guard
   lib/__tests__/             unit tests, including the security tests
   components/                the screens
-public/samples/              the three example wallets, saved from the live API
+public/samples/              the example wallets and coins, saved from the live API
 public/.well-known/          security.txt: where to report a security problem
 scripts/snapshot.mjs         re-saves those examples
 scripts/check-security.mjs   checks a running copy's security headers
@@ -196,7 +210,7 @@ SECURITY.md                  how the app is protected, how to report a problem, 
 
 - **Read-only.** It never connects to a wallet, never asks for a seed phrase and can't move funds.
 - **Pasted secrets go nowhere.** Text that looks like a recovery phrase or private key is cleared in the browser as soon as it's pasted, before anything could be sent.
-- **The API key stays on the server.** The browser only talks to this app (its `/api/wallet` route and the saved examples), never to CoinGecko directly.
+- **The API key stays on the server.** The browser only talks to this app (its `/api/wallet` and `/api/coin` routes and the saved examples), never to CoinGecko directly.
 - **Fake coins can't fool the screen.** Hidden characters are stripped from token names, and copycat checks see through look-alike letters, so a "USDC" spelled with a Cyrillic letter is still flagged as a fake.
 - **Locked-down pages.** Strict security headers block scripts from other sites, stop other sites from showing the page in a frame, and stop the page from sending data anywhere but this app. Other websites can't use its API either.
 - **No accounts and no tracking.** Your recent checks are kept in your browser's local storage, and **Forget** clears them. The server has no database. It only holds recent reports (reused for 2 minutes) and visitor counts (for the rate limit) in memory, and a server restart wipes them.

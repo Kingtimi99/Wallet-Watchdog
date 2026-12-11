@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Check, Database, Landmark, Lock, Search, User } from "lucide-react";
+import { Check, Coins, Database, Landmark, Lock, Search, User } from "lucide-react";
 import App from "@/components/App";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -11,8 +11,9 @@ function HeroPlaceholder() {
     <div className="wc-hero">
       <div className="wc-hero-l">
         <div className="wc-seg" aria-hidden="true">
-          <button type="button" aria-pressed="true" disabled><User size={14} /> For me</button>
-          <button type="button" aria-pressed="false" disabled><Landmark size={14} /> For a treasury</button>
+          <button type="button" aria-pressed="true" disabled><User size={14} /> My wallet</button>
+          <button type="button" aria-pressed="false" disabled><Landmark size={14} /> A treasury</button>
+          <button type="button" aria-pressed="false" disabled><Coins size={14} /> A coin<span className="wc-seg-more">&nbsp;before buying</span></button>
         </div>
         <h1 className="wc-title">Is your Solana wallet healthy? Find out in seconds.</h1>
         <p className="wc-sub">

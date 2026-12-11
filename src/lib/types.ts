@@ -95,3 +95,22 @@ export type WalletReport = {
 };
 
 export type ReportError = { ok: false; error: string };
+
+/** A check of one coin before buying it. The coin is a Holding with no balance, so the same safety and selling logic applies. */
+export type CoinReport = {
+  ok: true;
+  version: 1;
+  kind: "coin";
+  address: string; // the coin's token address (mint)
+  fetchedAt: string;
+  coin: Holding;
+  priceUsd: number | null;
+  marketCapUsd: number | null; // null when CoinGecko hasn't verified the supply
+  fdvUsd: number | null; // price × every coin that exists
+  volume24hUsd: number | null; // traded in its Solana pools in 24h
+  solHistory: PriceHistory | null;
+  solMarket: MarketData | null;
+  sources: Source[];
+  notes: string[];
+  sample?: { id: string; label: string; blurb: string };
+};

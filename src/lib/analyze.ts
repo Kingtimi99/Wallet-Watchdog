@@ -10,6 +10,7 @@ import type { ExitData, Holding, PriceHistory, SourceId, WalletReport } from "./
 const DAY = 86_400;
 const TINY_USD = 1; // below this a holding is dust
 const ESTABLISHED_RANK = 500; // CoinGecko market-cap rank that counts as an established coin
+export const isEstablished = (h: Holding) => h.market?.rank != null && h.market.rank <= ESTABLISHED_RANK;
 
 export type Level = "bad" | "note";
 export type Evidence = { label: string; value: string; src?: SourceId[] };
@@ -118,7 +119,7 @@ const isoDay = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10
 
 // ---------- per-coin pieces ----------
 
-export function estimateExit(h: Holding, value: number, report: WalletReport): ExitEstimate {
+export function estimateExit(h: Holding, value: number, report: Pick<WalletReport, "solMarket">): ExitEstimate {
   const base = { buyerUsd: null, safeChunkUsd: null };
   if (h.kind === "stable") {
     return { ...base, basis: "cash", proceedsUsd: value, slidePct: 0, note: "A dollar coin: already as good as cash.", src: [h.src] };
@@ -196,7 +197,7 @@ export function trendOf(hist: PriceHistory | null | undefined): Trend | null {
   };
 }
 
-function ageInDays(iso: string | null | undefined, nowMs: number): number | null {
+export function ageInDays(iso: string | null | undefined, nowMs: number): number | null {
   if (!iso) return null;
   const t = Date.parse(iso);
   return Number.isFinite(t) ? Math.max(0, Math.floor((nowMs - t) / 86_400_000)) : null;
@@ -438,7 +439,7 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
       const value = h.valueUsd as number;
       const exit = estimateExit(h, value, report);
       const ageDays = ageInDays(h.exit?.oldestPoolAt, nowMs);
-      const established = h.market?.rank != null && h.market.rank <= ESTABLISHED_RANK;
+      const established = isEstablished(h);
       const group: Row["group"] = h.kind === "stable" ? "USD" : h.kind === "token" ? "token" : "SOL";
       return {
         h, value, pct: (value / screenUsd) * 100, group, exit, sell: sellabilityOf(exit),

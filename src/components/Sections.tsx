@@ -1,13 +1,32 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { PartyPopper } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, LoaderCircle, PartyPopper } from "lucide-react";
 import { nameList, type Analysis } from "@/lib/analyze";
 import { METHOD } from "@/lib/audit";
 import { pct, plural, usd, utcStamp } from "@/lib/format";
 import { alsoOnExchanges, roundedPoints, splitFix } from "@/lib/present";
-import type { SourceId, WalletReport } from "@/lib/types";
+import type { Source, SourceId } from "@/lib/types";
 import Src from "./Src";
+
+/** What a live check is doing, step by step (timed: the server answers all at once). */
+export function LoadingSteps({ steps }: { steps: string[] }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), 1700);
+    return () => clearInterval(t);
+  }, [steps.length]);
+  return (
+    <ol className="wc-steps" aria-live="polite">
+      {steps.map((s, i) => (
+        <li key={s} className={i < step ? "is-done" : i === step ? "is-now" : ""}>
+          {i < step ? <Check size={14} aria-hidden="true" /> : i === step ? <LoaderCircle size={14} className="wc-spin" aria-hidden="true" /> : <span className="wc-dot" aria-hidden="true" />}
+          {s}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function Stat({ label, value, sub, src }: { label: string; value: string; sub?: ReactNode; src?: SourceId[] }) {
   return (
@@ -148,16 +167,16 @@ export function FixesSection({ fixes, rulesOn }: { fixes: string[]; rulesOn: num
 
 // ---------- How we worked this out ----------
 
-export function MethodSection({ report }: { report: WalletReport }) {
+export function MethodSection({ report, steps = METHOD, what = "wallet" }: { report: { sources: Source[] }; steps?: { title: string; text: string }[]; what?: string }) {
   return (
     <section className="wc-section" aria-labelledby="method-h">
       <h2 id="method-h" className="wc-h2">How we worked this out</h2>
       <p className="wc-lead">
         Every number above is calculated from CoinGecko API data in this order. No AI writes the explanations: they come
-        from fixed rules, so the same wallet always gets the same answer.
+        from fixed rules, so the same {what} always gets the same answer.
       </p>
       <div className="wc-method">
-        {METHOD.map((m) => (
+        {steps.map((m) => (
           <div key={m.title}>
             <h3>{m.title}</h3>
             <p>{m.text}</p>

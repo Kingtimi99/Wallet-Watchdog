@@ -27,7 +27,7 @@ export const SELL: Record<Sellability, { label: string; color: string; Icon: Luc
 
 const keyOf = (r: Row) => (r.group === "token" ? r.h.address : r.group);
 
-function FlagIcon({ f, size = 13 }: { f: Flag; size?: number }) {
+export function FlagIcon({ f, size = 13 }: { f: Flag; size?: number }) {
   return f.level === "bad"
     ? <TriangleAlert size={size} color="var(--bad)" aria-label="Red flag" />
     : <Info size={size} color="var(--warn)" aria-label="Note" />;
@@ -41,7 +41,8 @@ function SellBadge({ s }: { s: Sellability }) {
 const dexName = (id: string) => (id ? id.replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase()) : "—");
 const yesNo = (v: "yes" | "no" | null) => (v === "yes" ? "Yes" : v === "no" ? "No" : "Not known");
 
-function TokenDetail({ r, report }: { r: Row; report: WalletReport }) {
+/** Everything we know about one coin. Shared by the wallet list and the coin check. */
+export function TokenDetail({ r, report }: { r: Row; report: Pick<WalletReport, "solHistory"> }) {
   const h = r.h;
   const s = h.safety;
   const closes = h.history?.closes ?? (r.group === "SOL" ? report.solHistory?.closes : undefined);
@@ -144,7 +145,7 @@ function TokenDetail({ r, report }: { r: Row; report: WalletReport }) {
         <div>
           <h4>Facts <Src ids={[h.src, s?.src, h.market?.src]} /></h4>
           <dl className="wc-kv">
-            <dt>Amount held</dt><dd>{amount(h.balance)} {h.symbol}</dd>
+            {h.balance !== null && <><dt>Amount held</dt><dd>{amount(h.balance)} {h.symbol}</dd></>}
             <dt>Price</dt><dd>{price(h.priceUsd)}{h.change24hPct !== null && <span className="wc-faint"> ({signedPct(h.change24hPct)} in 24h)</span>}</dd>
             <dt>Listed on CoinGecko</dt>
             <dd>{h.coingeckoId ? (h.market?.rank ? `Yes, rank #${h.market.rank}` : "Yes") : "No"}</dd>

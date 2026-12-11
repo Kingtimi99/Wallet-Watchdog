@@ -157,6 +157,18 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
 .wc-h2 { font-family: var(--font-serif), Georgia, serif; font-size: 30px; font-weight: 500; line-height: 1.15; letter-spacing: -.018em; margin: 0 0 10px; color: var(--tx); text-wrap: balance; }
 .wc-h3 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); margin: 0 0 16px; }
 .wc-lead { font-size: 16px; color: var(--mute); margin: 0 0 28px; max-width: 64ch; line-height: 1.6; text-wrap: pretty; }
+/* ---------- coin check ---------- */
+.wc-coinid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 10px; font-size: 14px; }
+.wc-coinid b { font-size: 15px; }
+.wc-coinid span:not(.wc-faint) { color: var(--mute); }
+.wc-amounts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.wc-checks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-width: 880px; }
+.wc-checks li { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.1fr); gap: 4px 20px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.wc-check-s { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.wc-check-s svg { flex-shrink: 0; }
+.wc-check-l { font-weight: 500; }
+.wc-check-v { color: var(--mute); font-variant-numeric: tabular-nums; }
+.wc-checks li.is-fail .wc-check-v { color: var(--tx); }
 .wc-bait { margin: 22px 0 0; padding: 16px 18px; border: 1px solid var(--line-strong); border-left: 3px solid var(--bad); border-radius: 0 7px 7px 0; background: var(--surface); font-size: 14px; line-height: 1.55; }
 .wc-bait p { margin: 0; max-width: 72ch; color: var(--mute); }
 .wc-bait .wc-bait-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--tx); font-weight: 600; }
@@ -346,6 +358,9 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
   .wc-method { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
+  .wc-checks li { grid-template-columns: 1fr; gap: 2px; }
+  .wc-seg { gap: 18px; }
+  .wc-seg-more { display: none; }
   body { font-size: 14px; }
   .wc-wrap { padding: 0 18px 32px; }
   .wc-bar { margin-bottom: 36px; padding: 16px 0; }

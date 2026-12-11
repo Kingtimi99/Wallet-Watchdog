@@ -1,4 +1,4 @@
-import type { WalletReport } from "./types";
+import type { CoinReport, Holding, WalletReport } from "./types";
 
 // Token names and symbols are written by whoever created the token, so they're untrusted.
 // Scam tokens hide characters in them: zero-width spaces, right-to-left overrides and invisible
@@ -32,17 +32,23 @@ export function tickerSkeleton(symbol: string): string {
   return out.replace(/[^A-Z0-9]/g, "");
 }
 
+function cleanHolding(h: Holding): Holding {
+  return {
+    ...h,
+    symbol: cleanText(h.symbol) || "?",
+    name: cleanText(h.name) || "Unknown token",
+    exit: h.exit
+      ? { ...h.exit, pools: h.exit.pools.map((p) => ({ ...p, name: cleanText(p.name) || "Pool", dex: cleanText(p.dex) || "unknown" })) }
+      : h.exit,
+  };
+}
+
 /** Cleans every creator-written text field in a report. Also applied to the saved examples. */
 export function cleanReport(report: WalletReport): WalletReport {
-  return {
-    ...report,
-    holdings: report.holdings.map((h) => ({
-      ...h,
-      symbol: cleanText(h.symbol) || "?",
-      name: cleanText(h.name) || "Unknown token",
-      exit: h.exit
-        ? { ...h.exit, pools: h.exit.pools.map((p) => ({ ...p, name: cleanText(p.name) || "Pool", dex: cleanText(p.dex) || "unknown" })) }
-        : h.exit,
-    })),
-  };
+  return { ...report, holdings: report.holdings.map(cleanHolding) };
+}
+
+/** The same for a coin check. */
+export function cleanCoinReport(report: CoinReport): CoinReport {
+  return { ...report, coin: cleanHolding(report.coin) };
 }

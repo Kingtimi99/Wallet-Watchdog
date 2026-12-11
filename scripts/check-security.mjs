@@ -59,15 +59,17 @@ const secText = sec.ok ? await sec.text() : "";
 const expires = Date.parse(secText.match(/^Expires: (.+)$/m)?.[1] ?? "");
 check("security.txt says how to report a problem, and hasn't expired", /^Contact: https:\/\//m.test(secText) && expires > Date.now(), sec.ok ? `expires ${new Date(expires).toISOString()}` : String(sec.status));
 
-// The API route
-const api = (query, init) => fetch(`${BASE}/api/wallet${query}`, init);
-const bad = await api("?address=hello");
-check("The API refuses a malformed address (400)", bad.status === 400, String(bad.status));
-check("API answers are never cached", (bad.headers.get("cache-control") ?? "").includes("no-store"), bad.headers.get("cache-control") ?? "missing");
-const cross = await api(`?address=${WALLET}`, { headers: { "Sec-Fetch-Site": "cross-site" } });
-check("The API refuses requests from other websites (403)", cross.status === 403, String(cross.status));
-const post = await api(`?address=${WALLET}`, { method: "POST" });
-check("The API only allows reading (POST is refused)", post.status === 405, String(post.status));
+// The API routes: the wallet check and the coin check are protected the same way
+for (const route of ["wallet", "coin"]) {
+  const api = (query, init) => fetch(`${BASE}/api/${route}${query}`, init);
+  const bad = await api("?address=hello");
+  check(`/api/${route} refuses a malformed address (400)`, bad.status === 400, String(bad.status));
+  check(`/api/${route} answers are never cached`, (bad.headers.get("cache-control") ?? "").includes("no-store"), bad.headers.get("cache-control") ?? "missing");
+  const cross = await api(`?address=${WALLET}`, { headers: { "Sec-Fetch-Site": "cross-site" } });
+  check(`/api/${route} refuses requests from other websites (403)`, cross.status === 403, String(cross.status));
+  const post = await api(`?address=${WALLET}`, { method: "POST" });
+  check(`/api/${route} only allows reading (POST is refused)`, post.status === 405, String(post.status));
+}
 
 for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok || !r.detail ? "" : `  (got: ${r.detail})`}`);
 const passed = results.filter((r) => r.ok).length;
