@@ -13,7 +13,7 @@ const description =
   "Check any Solana wallet or coin: what it's really worth, its red flags and what to fix. Read-only, every number sourced from the CoinGecko API.";
 
 export const metadata: Metadata = {
-  title: "Wallet Watchdog: a plain-English safety check for Solana wallets and coins",
+  title: "Wallet Watchdog: is your wallet safe?",
   description,
   openGraph: { title: "Wallet Watchdog", description, type: "website", siteName: "Wallet Watchdog" },
   // The preview picture is src/app/opengraph-image.png; X falls back to it for the large card.

@@ -237,7 +237,7 @@ export default function App() {
         <div className="wc-hero-l wc-no-print">
           {modeSwitch}
           <h1 className="wc-title">
-            {treasury ? "Check a treasury wallet against your policy." : "Is your Solana wallet healthy? Find out in seconds."}
+            {treasury ? "Check a treasury wallet against your policy." : "Is your wallet safe? Find out in seconds."}
           </h1>
           <p className="wc-sub">
             {treasury

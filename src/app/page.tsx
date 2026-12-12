@@ -15,7 +15,7 @@ function HeroPlaceholder() {
           <button type="button" aria-pressed="false" disabled><Landmark size={14} /> A treasury</button>
           <button type="button" aria-pressed="false" disabled><Coins size={14} /> <span>A coin<span className="wc-seg-more"> before buying</span></span></button>
         </div>
-        <h1 className="wc-title">Is your Solana wallet healthy? Find out in seconds.</h1>
+        <h1 className="wc-title">Is your wallet safe? Find out in seconds.</h1>
         <p className="wc-sub">
           Paste a wallet address. See what it&apos;s really worth and what to fix.
         </p>
