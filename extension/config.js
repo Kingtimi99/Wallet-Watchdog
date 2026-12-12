@@ -1,6 +1,5 @@
-// The Wallet Watchdog site the extension opens. Change this to the live address once the site
-// is deployed (people can also change it in the extension's options).
-export const DEFAULT_SITE = "http://localhost:3000";
+// The Wallet Watchdog site the extension opens (people can change it in the extension's options).
+export const DEFAULT_SITE = "https://wallet-watchdog.vercel.app";
 
 import { cleanSite } from "./detect.js";
 

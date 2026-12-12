@@ -4,10 +4,9 @@
 
 Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer Apps** track.
 
-<!--
-  After deploying, put the links here so judges see them first:
-  **Live demo:** https://your-app.vercel.app · **Demo video:** https://...
--->
+**Live demo:** https://wallet-watchdog.vercel.app · **Telegram bot:** [@Wallet_watchdogbot](https://t.me/Wallet_watchdogbot) · **Browser extension:** [install steps](#browser-extension)
+
+<!-- Demo video: add the link here once it is recorded: · **Demo video:** https://... -->
 
 ![The first screen: a meme-coin wallet scores 30 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
 
@@ -208,7 +207,7 @@ For Chrome, Brave and Edge. It checks a coin or wallet from wherever you're look
 1. Download or clone this repository.
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
-4. Optional: in the extension's options, set the Wallet Watchdog site it should open. The default is in [`extension/config.js`](extension/config.js).
+4. Optional: to use your own copy of the site, set its address in the extension's options. The default (the live demo) is in [`extension/config.js`](extension/config.js).
 
 ## Project structure
 

@@ -1,0 +1,5 @@
+# Never upload local secrets or build output; keys go in Vercel's environment variables.
+.env*.local
+.env
+.next
+node_modules
