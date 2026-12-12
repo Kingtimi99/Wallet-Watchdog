@@ -1,1 +1,1 @@
-Wallet Watchdog: a plain-English safety check for Solana wallets and coins. Read-only, no sign-up, every number sourced.
+Wallet Watchdog: is your wallet safe? An example Solana wallet scores 30 out of 100, at risk: $33,970 on screen, but about $19,208 if sold today. Check wallets and coins on the website, the Telegram bot or the browser extension. Data from the CoinGecko API.
