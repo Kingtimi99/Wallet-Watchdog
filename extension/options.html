@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wallet Watchdog settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="opts">
+  <main>
+    <form id="form" class="paste" autocomplete="off" novalidate>
+      <label for="site">Wallet Watchdog site</label>
+      <input id="site" name="site" spellcheck="false" placeholder="https://…">
+      <p class="hint" id="hint"></p>
+      <p id="msg" class="msg" role="status" hidden></p>
+      <div class="two">
+        <button type="submit" class="alt">Save</button>
+        <button type="button" id="reset" class="alt">Use default</button>
+      </div>
+    </form>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

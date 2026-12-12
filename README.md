@@ -80,6 +80,7 @@ All data comes from the CoinGecko API, called only from server code. A full chec
 | A coin's name, price and market value (coin check) | `GET /onchain/networks/solana/tokens/{mint}` | 2 min |
 | Each coin's trading pools | `GET /onchain/networks/solana/tokens/{mint}/pools` | 10 min |
 | How much SOL or dollar coins each pool holds | `GET /onchain/networks/solana/pools/multi/{pools}?include_composition=true` (up to 50 pools a call) | 10 min |
+| Which coin a pool trades, when a DexScreener or GeckoTerminal link gives a pool address instead of a coin | `GET /onchain/networks/solana/pools/multi/{pool}` | 10 min |
 | Safety facts: freeze and mint powers, honeypot check, holders, launchpad status, trust score | `GET /onchain/networks/solana/tokens/{mint}/info` | 30 min |
 | Market cap rank and 24-hour trading across all exchanges | `GET /coins/markets?vs_currency=usd&ids=…` | 5 min |
 | 90-day prices for coins CoinGecko lists | `GET /coins/{id}/market_chart?vs_currency=usd&days=90&interval=daily` | 60 min |
@@ -179,7 +180,7 @@ Then open http://localhost:3000. The example wallets work without a key. Live ch
 
 Most trading calls on Solana are shared in Telegram groups, so the same checks run there too.
 
-- **In a private chat**, send any coin or wallet address (or a pump.fun or Solscan link) and the bot replies with a verdict: red flags, what you'd really get back if you sold, and a button to the full report.
+- **In a private chat**, send any coin or wallet address (or a pump.fun, DexScreener or Solscan link) and the bot replies with a verdict: red flags, what you'd really get back if you sold, and a button to the full report.
 - **In a group**, every coin address posted gets a verdict automatically: copycats, honeypots, who controls the coin. Wallets are only checked when someone types `/check <address>`, so nobody's wallet is put on show uninvited. The same coin is checked at most once every 10 minutes per group.
 - Every reply names CoinGecko as the source, gives the time the data was fetched, and says it's not financial advice.
 
@@ -192,6 +193,22 @@ Most trading calls on Solana are shared in Telegram groups, so the same checks r
 5. For groups: add the bot, then make it an admin (or send `/setprivacy` to @BotFather and choose **Disable**). Otherwise Telegram only shows it messages that start with `/`, so it can answer `/check` but can't spot coins on its own.
 
 To switch it off: `npm run bot:setup -- --delete`.
+
+## Browser extension
+
+For Chrome, Brave and Edge. It checks a coin or wallet from wherever you're looking at it.
+
+- **Toolbar button:** on a coin or wallet page on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, click the Wallet Watchdog button and then **Check this coin**. The full check opens on the site. You can also paste an address or link.
+- **Right-click:** highlight a contract address anywhere (a post on X, a Telegram Web chat), right-click and choose **Check with Wallet Watchdog**. It also works on links and on the page itself.
+- **Minimal permissions:** `activeTab`, `contextMenus` and `storage`. It reads nothing until you click it, and then only the address of the tab you're on, never the page. It can't see other tabs or your browsing. A pasted recovery phrase is cleared at once.
+- DexScreener and GeckoTerminal links point to a trading pool rather than the coin. The site looks up the pool's coin through CoinGecko and says so in the report.
+
+**Install it** (until it's in the Chrome Web Store):
+
+1. Download or clone this repository.
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `extension` folder.
+4. Optional: in the extension's options, set the Wallet Watchdog site it should open. The default is in [`extension/config.js`](extension/config.js).
 
 ## Project structure
 
@@ -225,6 +242,7 @@ public/.well-known/          security.txt: where to report a security problem
 scripts/snapshot.mjs         re-saves those examples
 scripts/check-security.mjs   checks a running copy's security headers
 scripts/telegram-setup.mjs   connects the Telegram bot to the site
+extension/                   the Chrome, Brave and Edge extension (load it unpacked)
 .github/                     automatic checks on every push, and weekly dependency updates
 next.config.ts               the security headers
 SECURITY.md                  how the app is protected, how to report a problem, deployment checklist

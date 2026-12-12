@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Wallet Watchdog</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="icon.svg" alt="" width="28" height="28">
+    <span class="brand">Wallet <b>Watchdog</b></span>
+    <a id="settings" class="gear" href="#" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </a>
+  </header>
+
+  <main>
+    <section id="found" class="found" hidden>
+      <p class="eyebrow"><span class="dot"></span><span id="found-where"></span></p>
+      <p class="kind" id="found-kind"></p>
+      <code class="addr" id="found-addr"></code>
+      <button id="found-go" class="go" type="button"></button>
+    </section>
+
+    <section id="none" class="none" hidden>
+      <p class="lead">No coin or wallet on this page.</p>
+      <p class="hint">Open a coin on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, or paste an address below.</p>
+    </section>
+
+    <form id="paste" class="paste" autocomplete="off" novalidate>
+      <label for="addr">Or paste an address</label>
+      <input id="addr" name="addr" spellcheck="false" placeholder="Solana coin or wallet address">
+      <p id="msg" class="msg" role="alert" hidden></p>
+      <div class="two">
+        <button type="submit" value="coin" class="alt">Check coin</button>
+        <button type="submit" value="wallet" class="alt">Check wallet</button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="foot">
+    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>
+    Read-only. Never asks for keys. Data: CoinGecko. Not financial advice.
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

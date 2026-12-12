@@ -408,16 +408,40 @@ export async function buildReport(address: string): Promise<WalletReport> {
   };
 }
 
+/** If the address is a Solana trading pool, the coin traded in it (not the SOL or dollar side). */
+async function coinOfPool(address: string, track: Track): Promise<{ mint: string; name: string } | null> {
+  const f = track(await cgOptional<{ data?: RawPool[] }>(`/onchain/networks/solana/pools/multi/${address}`, "Pool lookup", TTL.pools));
+  const pool = f?.data.data?.find((p) => p.attributes?.address === address);
+  if (!pool) return null;
+  const base = mintOf(pool.relationships?.base_token);
+  const quote = mintOf(pool.relationships?.quote_token);
+  const coin = base && exitAsset(base) && quote && !exitAsset(quote) ? quote : base;
+  return isAddress(coin) && coin !== address ? { mint: coin, name: clip(pool.attributes?.name, 40, "a pool") } : null;
+}
+
 /**
  * Checks one coin before someone buys it: its own details (name, price, market size), then the
  * same pool, safety, history and market lookups a wallet check makes for each coin it holds.
  */
-export async function buildCoinReport(mint: string): Promise<CoinReport> {
+export async function buildCoinReport(address: string): Promise<CoinReport> {
   const { track, list: sources } = sourceTracker();
   const notes: string[] = [];
 
   // 1) The coin itself. Required: CoinGecko answers 404 for addresses that aren't coins it knows.
-  const tok = track(await cg<RawToken>(`/onchain/networks/solana/tokens/${mint}`, "Coin details", TTL.token))!;
+  // Links from DexScreener and GeckoTerminal hold a trading pool's address instead of the coin's,
+  // so a 404 gets one more try: if the address is a pool, its coin is checked.
+  let mint = address;
+  let tok: Fetched<RawToken>;
+  try {
+    tok = track(await cg<RawToken>(`/onchain/networks/solana/tokens/${mint}`, "Coin details", TTL.token))!;
+  } catch (e) {
+    if (!(e instanceof CoinGeckoError && e.status === 404)) throw e;
+    const pool = await coinOfPool(address, track);
+    if (!pool) throw e;
+    mint = pool.mint;
+    notes.push(`That address is a trading pool (${pool.name}), so this checks the coin traded in it.`);
+    tok = track(await cg<RawToken>(`/onchain/networks/solana/tokens/${mint}`, "Coin details", TTL.token))!;
+  }
   const a = tok.data.data?.attributes;
   if (!a) throw new CoinGeckoError("No coin data", 404);
   const kind = kindOf(mint);

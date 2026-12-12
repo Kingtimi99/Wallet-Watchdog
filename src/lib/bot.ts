@@ -132,7 +132,7 @@ export function helpReply(inGroup: boolean, site: string | null): BotReply {
     "",
     inGroup
       ? "In this group I check every coin address that's posted and reply with a verdict: copycats, honeypots, who controls the coin, and what you'd really get back if you sold."
-      : "Send me a coin or wallet address (or a pump.fun or Solscan link) and I'll reply with a verdict.",
+      : "Send me a coin or wallet address (or a pump.fun, DexScreener or Solscan link) and I'll reply with a verdict.",
     "",
     "<b>/check</b> &lt;address&gt; checks a coin or a wallet.",
     "",
