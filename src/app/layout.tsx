@@ -10,14 +10,14 @@ const serif = Newsreader({ subsets: ["latin"], weight: ["400", "500", "600"], va
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
 const description =
-  "Paste any Solana wallet address. See what it holds, what it could really be sold for, its red flags and what to fix, in plain English. Read-only, with every number sourced from the CoinGecko API.";
+  "Check any Solana wallet or coin: what it's really worth, its red flags and what to fix. Read-only, every number sourced from the CoinGecko API.";
 
 export const metadata: Metadata = {
-  title: "Wallet Checkup: a plain-English health check for any Solana wallet",
+  title: "Wallet Watchdog: a plain-English safety check for Solana wallets and coins",
   description,
-  openGraph: { title: "Wallet Checkup", description, type: "website", siteName: "Wallet Checkup" },
+  openGraph: { title: "Wallet Watchdog", description, type: "website", siteName: "Wallet Watchdog" },
   // The preview picture is src/app/opengraph-image.png; X falls back to it for the large card.
-  twitter: { card: "summary_large_image", title: "Wallet Checkup", description },
+  twitter: { card: "summary_large_image", title: "Wallet Watchdog", description },
 };
 
 // Runs before the page paints, so there's no flash of the wrong theme. Only "light" or "dark" is accepted.

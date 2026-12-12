@@ -75,16 +75,16 @@ export function analyzeCoin(r: CoinReport, buyUsd: number, nowMs: number = Date.
   const headline = {
     scam: "This looks like a scam coin",
     risky: "High risk: think twice",
-    caution: "No red flags, but some things to watch",
+    caution: "No red flags, but watch out",
     clear: "No red flags found",
   }[verdict];
   const summary =
-    h.kind === "stable" ? `This is the real ${h.symbol}, a dollar coin built to stay near $1.`
-      : h.kind !== "token" ? `This is the real ${h.symbol}: SOL or SOL staked through a known pool.`
+    h.kind === "stable" ? `The real ${h.symbol}, a dollar coin.`
+      : h.kind !== "token" ? `The real ${h.symbol}.`
       : verdict === "scam" || (verdict === "risky" && bad.length) ? bad[0].text
-      : verdict === "risky" ? `It fails a basic check: ${failing.map((c) => c.value.toLowerCase()).join("; ")}.`
-      : verdict === "caution" ? `Things to know: ${toWatch.map((t) => t.charAt(0).toLowerCase() + t.slice(1)).join("; ")}.`
-      : "It passed every check we could run. That makes it less likely to be a scam, not a safe bet: prices can still fall.";
+      : verdict === "risky" ? `It fails a check: ${failing.map((c) => c.value.toLowerCase()).join("; ")}.`
+      : verdict === "caution" ? `Watch: ${toWatch.map((t) => t.charAt(0).toLowerCase() + t.slice(1)).join("; ")}.`
+      : "It passed every check. Less likely a scam, but prices can still fall.";
 
   return { row, buyUsd, verdict, headline, summary, checks, bad, notes };
 }

@@ -17,7 +17,7 @@ function HeroPlaceholder() {
         </div>
         <h1 className="wc-title">Is your Solana wallet healthy? Find out in seconds.</h1>
         <p className="wc-sub">
-          Paste any public wallet address. See what you hold, what you could really sell it for, and what to fix, in plain English.
+          Paste a wallet address. See what it&apos;s really worth and what to fix.
         </p>
         <div className="wc-field" aria-hidden="true">
           <Search size={16} className="wc-field-i" />
@@ -45,7 +45,7 @@ export default function Home() {
       <header className="wc-bar">
         <div className="wc-brand">
           <Logo />
-          Wallet Checkup
+          Wallet Watchdog
         </div>
         <ThemeToggle />
       </header>

@@ -2,19 +2,19 @@
   {
     "id": "coin-known",
     "label": "A well-known coin",
-    "blurb": "Jupiter (JUP), a big established Solana coin. Shows what passing looks like.",
+    "blurb": "A big, established coin.",
     "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
   },
   {
     "id": "coin-thin",
     "label": "A small meme coin",
-    "blurb": "Wen (WEN). Listed and years old, but few buyers: a $1,000 sale would slide the price.",
+    "blurb": "Years old, but few buyers.",
     "address": "WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk"
   },
   {
     "id": "coin-copycat",
     "label": "A copycat",
-    "blurb": "A coin using the WIF ticker that isn't dogwifhat, found in a real wallet.",
+    "blurb": "Uses the WIF ticker but isn't dogwifhat.",
     "address": "8fSUpBWPzpjGG1kuJFxayj7SEx6JHgznLPiMqPxkpump"
   }
 ]

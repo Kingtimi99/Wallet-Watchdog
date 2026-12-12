@@ -2,19 +2,19 @@
   {
     "id": "meme",
     "label": "Meme-coin wallet",
-    "blurb": "Nearly all in one meme coin. Shows what \"hard to sell\" costs in dollars.",
+    "blurb": "Nearly all in one meme coin.",
     "address": "9K2hYKANAxrFUWcGvqjd1vwdreVAJC7rCB2whzBsmKoX"
   },
   {
     "id": "staked",
     "label": "Staked-SOL saver",
-    "blurb": "Almost all staked SOL: easy to sell, but nothing steady to fall back on.",
+    "blurb": "Almost all staked SOL, nothing in dollar coins.",
     "address": "GqKDpKqT14y7VJpzzBHdtZFxjJtpckvv89KbUbvG58x7"
   },
   {
     "id": "whale",
     "label": "Big mixed wallet",
-    "blurb": "Dozens of coins, including copycats and coins with very few buyers.",
+    "blurb": "Dozens of coins, including copycats.",
     "address": "ADqZYsW9SVZ6bCSGDqfBiPkfaZuQKGg79MA357otX8Ud"
   }
 ]

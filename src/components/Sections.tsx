@@ -54,21 +54,18 @@ export function MoneySection({ a }: { a: Analysis }) {
   return (
     <section className="wc-section" aria-labelledby="money-h">
       <h2 id="money-h" className="wc-h2">What it&apos;s really worth</h2>
-      <p className="wc-lead">
-        The value on screen assumes you could sell everything at today&apos;s price. Selling a lot at once pushes the
-        price down, so we measured how much SOL and dollar coins are actually waiting to buy each coin.
-      </p>
+      <p className="wc-lead">Selling a lot at once pushes the price down. This is what you&apos;d likely get.</p>
       <div className="wc-stats">
         <Stat label="Value on screen" value={usd(a.screenUsd)} src={[a.balancesSrc]} />
-        <Stat label="Likely cash if you sold everything today" value={usd(a.cashOutUsd)} sub={`${pct(100 - a.haircutPct)} of the screen value`} src={exitSrc} />
-        <Stat label="Lost to the price slide" value={usd(a.haircutUsd)} sub={`${pct(a.haircutPct, 1)} of the screen value`} src={exitSrc} />
+        <Stat label="If you sold it all today" value={usd(a.cashOutUsd)} sub={`${pct(100 - a.haircutPct)} of screen value`} src={exitSrc} />
+        <Stat label="Lost to the price slide" value={usd(a.haircutUsd)} sub={`${pct(a.haircutPct, 1)} of screen value`} src={exitSrc} />
       </div>
 
       {drags.length > 0 ? (
         <div className="wc-box">
           <h3 className="wc-h3">Where the money gets lost</h3>
           <ul className="wc-drags">
-            {drags.map(({ r, lost }) => {
+            {drags.map(({ r }) => {
               const kept = r.value > 0 ? Math.max(0, Math.min(100, ((r.exit.proceedsUsd ?? 0) / r.value) * 100)) : 0;
               return (
                 <li key={r.h.address}>
@@ -81,8 +78,8 @@ export function MoneySection({ a }: { a: Analysis }) {
                   </span>
                   <p>
                     {r.exit.basis === "none"
-                      ? "We found nobody buying it with SOL or dollar coins, so it may not be sellable at all."
-                      : <>About {usd(r.exit.buyerUsd)} is waiting to buy it, so selling it all at once would lose about {usd(lost)} ({pct(r.exit.slidePct)}). Selling in pieces of {usd(r.exit.safeChunkUsd)} or less keeps each sale&apos;s slide under 1%.</>}
+                      ? "Nobody is buying it with SOL or dollar coins. It may not be sellable."
+                      : <>Only {usd(r.exit.buyerUsd)} is waiting to buy it. Sell {usd(r.exit.safeChunkUsd)} or less at a time to lose under 1%.</>}
                     {" "}<Src ids={r.exit.src} />
                   </p>
                 </li>
@@ -92,18 +89,17 @@ export function MoneySection({ a }: { a: Analysis }) {
           {exchanges.rows.length > 0 && (
             <p className="wc-note">
               {nameList(exchanges.rows.map((r) => r.h.symbol), 5)} also {exchanges.rows.length === 1 ? "trades" : "trade"} on big
-              exchanges (about {usd(exchanges.volumeUsd, { compact: true })} a day in total, according to CoinGecko). Those markets
-              aren&apos;t part of this estimate, which only counts Solana trading pools, so selling there could lose less.{" "}
+              exchanges (about {usd(exchanges.volumeUsd, { compact: true })} a day), which this estimate leaves out, so selling there could lose less.{" "}
               <Src ids={exchanges.rows.map((r) => r.h.market?.src)} />
             </p>
           )}
         </div>
       ) : (
-        <p className="wc-note">Every coin we checked could be sold at about its screen price.</p>
+        <p className="wc-note">Every coin we checked sells at about its screen price.</p>
       )}
       {unknownPct >= 1 && (
         <p className="wc-note">
-          {usd(a.unknownExitUsd)} ({pct(unknownPct)}) is in coins we didn&apos;t check in detail, so it&apos;s counted at its screen value.
+          {usd(a.unknownExitUsd)} ({pct(unknownPct)}) wasn&apos;t checked in detail and counts at screen value.
         </p>
       )}
     </section>
@@ -117,7 +113,7 @@ export function ScoreSection({ a }: { a: Analysis }) {
   return (
     <section className="wc-section" aria-labelledby="score-h">
       <h2 id="score-h" className="wc-h2">Why it scored {a.score} out of 100</h2>
-      <p className="wc-lead">Five plain checks add up to the score. The longer the bar, the better.</p>
+      <p className="wc-lead">Five checks add up to the score.</p>
       <ul className="wc-meters">
         {a.parts.map((p, i) => (
           <li key={p.id} className="wc-meter-row">
@@ -143,7 +139,7 @@ export function FixesSection({ fixes, rulesOn }: { fixes: string[]; rulesOn: num
       {fixes.length === 0 ? (
         <p className="wc-box wc-good">
           <PartyPopper size={16} color="var(--ok)" aria-hidden="true" />
-          {rulesOn > 0 ? "Nothing to fix: this wallet passes all your rules." : "Switch on some rules below to get advice."}
+          {rulesOn > 0 ? "Nothing to fix: it passes all your rules." : "Switch on some rules below to get advice."}
         </p>
       ) : (
         <ol className="wc-fixes">
@@ -171,20 +167,20 @@ export function MethodSection({ report, steps = METHOD, what = "wallet" }: { rep
   return (
     <section className="wc-section" aria-labelledby="method-h">
       <h2 id="method-h" className="wc-h2">How we worked this out</h2>
-      <p className="wc-lead">
-        Every number above is calculated from CoinGecko API data in this order. No AI writes the explanations: they come
-        from fixed rules, so the same {what} always gets the same answer.
-      </p>
-      <div className="wc-method">
-        {steps.map((m) => (
-          <div key={m.title}>
-            <h3>{m.title}</h3>
-            <p>{m.text}</p>
-          </div>
-        ))}
-      </div>
+      <p className="wc-lead">Every number comes from CoinGecko data. Fixed rules, no AI: the same {what} always gets the same answer.</p>
+      <details className="wc-sources">
+        <summary>The method, step by step</summary>
+        <div className="wc-method">
+          {steps.map((m) => (
+            <div key={m.title}>
+              <h3>{m.title}</h3>
+              <p>{m.text}</p>
+            </div>
+          ))}
+        </div>
+      </details>
       <details className="wc-sources" id="sources">
-        <summary>Sources: {plural(report.sources.length, "CoinGecko API call")} behind this check</summary>
+        <summary>Sources: {plural(report.sources.length, "CoinGecko API call")}</summary>
         <div className="wc-table-w">
           <table className="wc-table wc-table-sm">
             <thead>

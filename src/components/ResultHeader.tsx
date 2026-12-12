@@ -81,8 +81,8 @@ export default function ResultHeader({
 
       <p className="wc-head-when">
         {report.sample
-          ? <>A real wallet, saved from the live CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
-          : <>Data fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
+          ? <>Real wallet, saved from the CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
+          : <>Fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
       </p>
 
       {prev && (

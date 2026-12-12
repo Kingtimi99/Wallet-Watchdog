@@ -383,10 +383,10 @@ export async function buildReport(address: string): Promise<WalletReport> {
   // 4) Say plainly what we couldn't do.
   const total = Number(attrs?.total_holdings ?? holdings.length);
   if (total > rawList.length) {
-    notes.push(`This wallet has ${total} token accounts. CoinGecko returns them most valuable first; we counted the top ${rawList.length}.`);
+    notes.push(`Counted the ${rawList.length} most valuable of ${total} token accounts.`);
   }
   if (tokens.length > detailed.length) {
-    notes.push(`We checked the ${detailed.length} largest coins in detail. ${tokens.length - detailed.length} smaller ones are counted but not checked for safety or trading pools.`);
+    notes.push(`The ${detailed.length} largest coins were checked in detail; ${tokens.length - detailed.length} smaller ones count at screen value.`);
   }
   if (failed.pools.length) notes.push(`Trading pools couldn't be loaded for: ${failed.pools.join(", ")}.`);
   if (failed.info.length) notes.push(`Safety info couldn't be loaded for: ${failed.info.join(", ")}.`);

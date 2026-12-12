@@ -6,7 +6,7 @@
 export const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export const SECRET_WARNING =
-  "That looks like a secret recovery phrase or private key, so we cleared it and sent it nowhere. Never paste it into a website or share it with anyone: whoever has it controls the money. Wallet Checkup only needs your public address.";
+  "That looks like a recovery phrase or private key, so we cleared it and sent it nowhere. Never share it: whoever has it controls the money. We only need your public address.";
 
 export type InputProblem = { message: string; secret: boolean };
 
@@ -25,17 +25,17 @@ export function looksSecret(raw: string): boolean {
 /** Null when the text is a Solana address; otherwise what to tell the person. */
 export function checkAddressInput(raw: string): InputProblem | null {
   const text = raw.trim();
-  if (!text) return { message: "Paste a Solana wallet address first, or try one of the real wallets below.", secret: false };
+  if (!text) return { message: "Paste a Solana wallet address first, or try an example below.", secret: false };
   if (looksSecret(text)) return { message: SECRET_WARNING, secret: true };
   if (SOLANA_ADDRESS.test(text)) return null;
   if (/^0x[0-9a-f]{40}$/i.test(text)) {
     return {
-      message: "That's an Ethereum-style address (it starts with 0x). Wallet Checkup reads Solana wallets only. In your wallet app, switch to Solana and copy that address instead.",
+      message: "That's an Ethereum address (it starts with 0x). Only Solana is supported: copy your Solana address instead.",
       secret: false,
     };
   }
   if (/^[a-z0-9-]+\.sol$/i.test(text)) {
-    return { message: "Wallet names ending in .sol aren't supported yet. Paste the address itself: 32 to 44 letters and numbers.", secret: false };
+    return { message: ".sol names aren't supported yet. Paste the address itself.", secret: false };
   }
-  return { message: "That doesn't look like a Solana wallet address. It should be 32 to 44 letters and numbers, like the examples below.", secret: false };
+  return { message: "That doesn't look like a Solana wallet address (32 to 44 letters and numbers).", secret: false };
 }

@@ -126,10 +126,10 @@ function hardestCoins(a: Analysis): Row[] {
 }
 
 function chunkAdvice(r: Row): string {
-  if (r.exit.basis === "none") return `${r.h.symbol}: we found nobody buying it with SOL or dollar coins, so it may not be sellable at all.`;
+  if (r.exit.basis === "none") return `${r.h.symbol}: nobody is buying it, so it may not be sellable.`;
   const buyer = r.exit.buyerUsd ?? 0;
   const lost = r.value - (r.exit.proceedsUsd ?? 0);
-  return `${r.h.symbol}: about ${roughUsd(buyer)} is waiting to buy it, so selling all ${usd(r.value)} at once would lose about ${roughUsd(lost)} (${pct(r.exit.slidePct)}). Selling in pieces of ${roughUsd(safeChunk(buyer))} or less keeps each sale's slide under 1%.`;
+  return `${r.h.symbol}: selling all ${usd(r.value)} at once loses about ${roughUsd(lost)} (${pct(r.exit.slidePct)}). Sell ${roughUsd(safeChunk(buyer))} or less at a time to lose under 1%.`;
 }
 
 // Any coin carrying one of these flags. (Freeze/mint count even on big coins, where the
@@ -167,7 +167,7 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
         const row = b.key === "SOL" || b.key === "USD" ? null : a.rows.find((x) => x.h.address === b.key);
         let cost = "";
         if (row && row.exit.basis === "pools" && row.exit.buyerUsd) {
-          cost = ` Selling that much at once would lose about ${roughUsd(slideCost(move, row.exit.buyerUsd))} to the price slide; in pieces of ${roughUsd(safeChunk(row.exit.buyerUsd))} or less, under 1% each.`;
+          cost = ` At once, that loses about ${roughUsd(slideCost(move, row.exit.buyerUsd))}; in pieces of ${roughUsd(safeChunk(row.exit.buyerUsd))} or less, under 1% each.`;
         }
         r("fail", pct(actual), `${b.label} is ${pct(actual)} of the wallet.`, evidence,
           `To pass "${title}": move about ${roughUsd(move)} out of ${b.label}.${cost}`);
@@ -190,7 +190,7 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
         if (a.hardPct > v) {
           r("fail", pct(a.hardPct), `${pct(a.hardPct)} is in coins that are hard to sell.`, evidence, `To pass "${title}": ${chunkAdvice(hard[0])}`);
         } else if ((a.unknownExitUsd / total) * 100 > 10) {
-          r("unknown", pct(a.hardPct), `${pct((a.unknownExitUsd / total) * 100)} of the value couldn't be checked, so we can't confirm this.`, evidence);
+          r("unknown", pct(a.hardPct), `${pct((a.unknownExitUsd / total) * 100)} couldn't be checked, so this can't be confirmed.`, evidence);
         } else {
           r("pass", pct(a.hardPct), hard.length ? `${pct(a.hardPct)} is hard to sell.` : "Everything checked is easy to sell.", evidence);
         }
@@ -241,9 +241,9 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
           r("fail", plural(hits.length, "coin"), detail, evidence,
             setting.id === "no-red-flags"
               ? `To pass "${title}": ${nameList(first.symbols)}: ${first.fix ?? "Treat this coin with care."}`
-              : `To pass "${title}": ${names} would need to go. People who avoid this risk keep such coins small or don't hold them.`);
+              : `To pass "${title}": sell or shrink ${names}.`);
         } else if (safetyGap(a) && setting.id !== "no-red-flags") {
-          r("unknown", "—", `${pct(a.uncheckedSafetyPct)} of the value is in coins we couldn't safety-check.`, holdingsSrc(a.rows).map((s) => ({ label: "Holdings", value: "partly checked", src: [s] })));
+          r("unknown", "—", `${pct(a.uncheckedSafetyPct)} is in coins we couldn't safety-check.`, holdingsSrc(a.rows).map((s) => ({ label: "Holdings", value: "partly checked", src: [s] })));
         } else {
           r("pass", "none", "None of the coins we checked.", [{ label: "Coins checked", value: String(a.rows.filter((x) => x.h.safety).length), src: [...new Set(a.rows.flatMap((x) => (x.h.safety ? [x.h.safety.src] : [])))] }]);
         }
@@ -307,11 +307,11 @@ export function topFixes(a: Analysis, results: RuleResult[], max = 4): string[] 
   // Scam bait goes first: it's the one thing here that can cost everything in one click.
   if (a.bait.length > 0) {
     const where = a.bait[0].kind === "link" ? ` like ${a.bait[0].match}` : "";
-    fixes.unshift(`${plural(a.bait.length, "token")} in this wallet ${a.bait.length === 1 ? "is" : "are"} scam bait. Never visit the websites in their names${where}, and never connect your wallet or sign anything there: those sites are built to empty wallets.`);
+    fixes.unshift(`${plural(a.bait.length, "token")} here ${a.bait.length === 1 ? "is" : "are"} scam bait. Never visit the sites in their names${where} or connect your wallet there.`);
   }
   const junk = a.tiny.count + a.unpriced;
   if (junk > 0) {
-    fixes.push(`Ignore the ${plural(junk, "tiny or unknown token")}. They usually arrive uninvited; never open links or websites that come with them.`);
+    fixes.push(`Ignore the ${plural(junk, "tiny or unknown token")}. They're usually spam: never open their links.`);
   }
   return fixes.slice(0, max);
 }

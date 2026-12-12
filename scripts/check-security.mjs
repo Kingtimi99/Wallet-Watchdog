@@ -1,4 +1,4 @@
-// Checks that a running copy of Wallet Checkup sends its security headers and refuses the
+// Checks that a running copy of Wallet Watchdog sends its security headers and refuses the
 // requests it should. Nothing here makes the app call CoinGecko, so it uses no API quota.
 //
 //   npm run check:security                                  checks http://localhost:3000

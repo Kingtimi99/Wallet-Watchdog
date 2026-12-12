@@ -85,8 +85,8 @@ export function TokenDetail({ r, report }: { r: Row; report: Pick<WalletReport, 
           <p className="wc-detail-p">{r.exit.note} <Src ids={r.exit.src} /></p>
           {r.exit.basis === "pools" && r.exit.safeChunkUsd !== null && (
             <p className="wc-detail-p">
-              Selling all {usd(r.value)} at once would bring about <b>{usd(r.exit.proceedsUsd)}</b> ({pct(r.exit.slidePct, 1)} less).
-              To keep each sale&apos;s slide under 1%, sell <b>{usd(r.exit.safeChunkUsd)}</b> or less at a time.
+              Selling all {usd(r.value)} at once brings about <b>{usd(r.exit.proceedsUsd)}</b> ({pct(r.exit.slidePct, 1)} less).
+              Sell <b>{usd(r.exit.safeChunkUsd)}</b> or less at a time to lose under 1%.
             </p>
           )}
           {pools.length > 0 && (
@@ -120,8 +120,7 @@ export function TokenDetail({ r, report }: { r: Row; report: Pick<WalletReport, 
           )}
           {h.kind === "token" && h.market?.volume24hUsd ? (
             <p className="wc-note">
-              Across every exchange CoinGecko tracks, {h.symbol} traded {usd(h.market.volume24hUsd, { compact: true })} in the last
-              24 hours. Big exchanges aren&apos;t part of the estimate above. <Src ids={h.market.src} />
+              {h.symbol} also traded {usd(h.market.volume24hUsd, { compact: true })} in 24h across all exchanges, which the estimate above leaves out. <Src ids={h.market.src} />
             </p>
           ) : null}
         </div>
@@ -213,7 +212,7 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
     <section className="wc-section" aria-labelledby="hold-h">
       <h2 id="hold-h" className="wc-h2">What&apos;s in the wallet</h2>
       <p className="wc-lead">
-        {plural(a.rows.length, "holding")} worth $1 or more. Tap a coin to see who&apos;s buying it, its safety checks and its price history.
+        {plural(a.rows.length, "holding")} worth $1 or more. Tap one for details.
       </p>
 
       <div
@@ -320,10 +319,7 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
       {a.bait.length > 0 && (
         <div className="wc-bait" role="note" aria-labelledby="bait-h">
           <p id="bait-h" className="wc-bait-h"><TriangleAlert size={15} color="var(--bad)" aria-hidden="true" />{plural(a.bait.length, "scam-bait token")} in this wallet</p>
-          <p>
-            Someone sent {a.bait.length === 1 ? "this token" : "these tokens"} to lure you to a website. Those sites ask you to connect your
-            wallet and sign, and that signature can empty it. Never visit them; you can simply ignore the tokens.
-          </p>
+          <p>They point to fake sites that empty your wallet if you connect and sign. Never visit them; just ignore the tokens.</p>
           <ul>
             {a.bait.slice(0, 8).map((b) => (
               <li key={b.address}>
@@ -338,9 +334,9 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
       )}
       {junk > 0 && (
         <p className="wc-note">
-          Not shown: {a.tiny.count > 0 && <>{plural(a.tiny.count, "tiny holding")} worth {usd(a.tiny.usd)} in total</>}
+          Not shown: {a.tiny.count > 0 && <>{plural(a.tiny.count, "tiny holding")} ({usd(a.tiny.usd)})</>}
           {a.tiny.count > 0 && a.unpriced > 0 && " and "}
-          {a.unpriced > 0 && plural(a.unpriced, "token") + " with no market price"}. These usually arrive uninvited; never open links that come with them.
+          {a.unpriced > 0 && plural(a.unpriced, "token") + " with no price"}. Usually spam: don&apos;t open their links.
         </p>
       )}
     </section>

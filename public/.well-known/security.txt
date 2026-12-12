@@ -1,4 +1,4 @@
-# Wallet Checkup: how to report a security problem (RFC 9116)
+# Wallet Watchdog: how to report a security problem (RFC 9116)
 Contact: https://github.com/Kingtimi99/Wallet-Watchdog/security/advisories/new
 Expires: 2027-12-01T00:00:00.000Z
 Preferred-Languages: en

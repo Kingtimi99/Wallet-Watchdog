@@ -1,6 +1,6 @@
 # Security
 
-Wallet Checkup is a read-only health check. It never connects to a wallet, never signs anything and can't move funds. A public wallet address is all it needs. This page explains what the app protects and how, how to report a problem, and how to deploy it safely.
+Wallet Watchdog is a read-only health check. It never connects to a wallet, never signs anything and can't move funds. A public wallet address is all it needs. This page explains what the app protects and how, how to report a problem, and how to deploy it safely.
 
 ## Reporting a problem
 

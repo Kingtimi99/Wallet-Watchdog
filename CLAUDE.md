@@ -1,4 +1,4 @@
-# Project: Wallet Checkup (Long Tail hackathon, CoinGecko API x Superteam)
+# Project: Wallet Watchdog (Long Tail hackathon, CoinGecko API x Superteam)
 Track: Consumer Apps. One project, one track.
 
 ## What it is

@@ -101,7 +101,7 @@ export default function HealthCard({ a }: { a: Analysis }) {
             </li>
           ))
         )}
-        {flags.length > 2 && <li className="wc-faint">and {flags.length - 2} more red flags in the coin list below</li>}
+        {flags.length > 2 && <li className="wc-faint">and {flags.length - 2} more below</li>}
       </ul>
 
       <div className="wc-bd">
@@ -119,8 +119,7 @@ export default function HealthCard({ a }: { a: Analysis }) {
         />
         {a.badDay && (
           <p className="wc-bd-real">
-            Worst real day in the last 90: on <b>{dayLabel(a.badDay.date)}</b> this mix would have lost{" "}
-            <b>{pct(a.badDay.lossPct, 1)}</b> ({usd(a.badDay.lossUsd)}). <Src ids={a.badDay.src} />
+            Worst day of the last 90, <b>{dayLabel(a.badDay.date)}</b>: <b>-{pct(a.badDay.lossPct, 1)}</b> ({usd(a.badDay.lossUsd)}). <Src ids={a.badDay.src} />
           </p>
         )}
       </div>

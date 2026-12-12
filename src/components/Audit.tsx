@@ -40,7 +40,7 @@ export default function AuditPanel({
     const generatedAt = new Date().toISOString();
     const ev = buildEvidence({ mode, report, analysis: a, policy, policyName, results, fixes, generatedAt });
     const evidence = evidenceText(ev);
-    const base = `wallet-checkup-${report.address.slice(0, 6)}-${generatedAt.slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}`;
+    const base = `wallet-watchdog-${report.address.slice(0, 6)}-${generatedAt.slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}`;
     sha256Hex(evidence).then((hash) => {
       if (cancelled) return;
       setBuilt({ generatedAt, evidence, hash, base, markdown: toMarkdown(ev, hash, `${base}-evidence.json`) });
@@ -54,8 +54,7 @@ export default function AuditPanel({
     <section className="wc-section wc-audit" aria-labelledby="audit-h">
       <h2 id="audit-h" className="wc-h2">Audit report</h2>
       <p className="wc-lead">
-        A dated record of this check: every rule, the evidence for each finding, and the raw CoinGecko data behind it.
-        The fingerprint lets anyone confirm the evidence file hasn&apos;t been changed.
+        A dated record of every rule, its evidence and the CoinGecko data behind it. The fingerprint proves the file wasn&apos;t edited.
       </p>
       <div className="wc-audit-grid">
         <div><span>Report time</span><b>{built ? utcStamp(built.generatedAt) : "…"}</b></div>

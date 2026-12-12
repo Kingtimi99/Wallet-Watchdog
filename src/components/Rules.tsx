@@ -104,8 +104,8 @@ export default function RulesSection({
       <h2 id="rules-h" className="wc-h2">{treasury ? "Policy check" : "Your rules"}</h2>
       <p className="wc-lead">
         {treasury
-          ? "Pick a policy or set your own limits. Each rule passes or fails with the evidence behind it, ready for the audit report."
-          : "Pick how careful you want to be. We test the wallet against these rules and turn every miss into a concrete fix."}
+          ? "Pick a policy or set your own limits. Each rule shows its evidence."
+          : "Pick how careful you want to be. Each miss becomes a fix."}
       </p>
 
       <div className="wc-chips wc-no-print" role="group" aria-label="Rule presets">
@@ -118,7 +118,7 @@ export default function RulesSection({
           <SlidersHorizontal size={13} aria-hidden="true" /> {presetId === null ? "Custom rules" : "Set my own"}
         </button>
       </div>
-      <p className="wc-preset-blurb">{preset ? preset.blurb : "Your own limits. Copy the link to share this exact policy."}</p>
+      <p className="wc-preset-blurb">{preset ? preset.blurb : "Your own limits. Copy the link to share them."}</p>
 
       {treasury && (
         <div className="wc-spend">

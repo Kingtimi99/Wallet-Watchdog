@@ -65,7 +65,7 @@ export function buildEvidence(i: AuditInput) {
   const count = (s: RuleResult["status"]) => results.filter((r) => r.status === s).length;
   const rw = runway(a, policy.monthlySpend);
   return {
-    kind: "wallet-checkup-audit",
+    kind: "wallet-watchdog-audit",
     formatVersion: 1,
     checkType: i.mode,
     generatedAt: i.generatedAt,
@@ -259,6 +259,6 @@ export function toMarkdown(ev: AuditEvidence, fingerprint: string, fileName: str
   out.push("");
   out.push("## Checking this report", "");
   out.push(`The evidence file (${md(fileName)}) holds every finding above plus the raw CoinGecko data it was worked out from. Its SHA-256 fingerprint is \`${fingerprint}\`. To check it hasn't been changed, hash the file: \`certutil -hashfile ${fileName} SHA256\` on Windows, or \`shasum -a 256 ${fileName}\` on Mac and Linux.`, "");
-  out.push("---", "", `Made with Wallet Checkup. ${ATTRIBUTION} ${DISCLAIMER}`, "");
+  out.push("---", "", `Made with Wallet Watchdog. ${ATTRIBUTION} ${DISCLAIMER}`, "");
   return out.join("\n");
 }

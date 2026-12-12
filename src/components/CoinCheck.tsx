@@ -148,10 +148,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
         <div className="wc-hero-l wc-no-print">
           {modeSwitch}
           <h1 className="wc-title">Thinking of buying a coin? Check it first.</h1>
-          <p className="wc-sub">
-            Paste the coin&apos;s address. See if it&apos;s a copycat, whether you could sell it again, and who still controls it,
-            in plain English.
-          </p>
+          <p className="wc-sub">Paste a coin&apos;s address. See if it&apos;s a fake, if you could sell it, and who controls it.</p>
 
           <form className="wc-field" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
             <Search size={16} className="wc-field-i" aria-hidden="true" />
@@ -165,14 +162,8 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
           {liveBusy && <LoadingSteps key={req.address} steps={STEPS} />}
           <details className="wc-help">
             <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find a coin&apos;s address?</summary>
-            <p>
-              Every Solana coin has one address (also called its <b>mint</b>), 32 to 44 letters and numbers. Copy it from the
-              coin&apos;s page on CoinGecko or Solscan, or from your swap app, which shows it under the coin&apos;s name.
-            </p>
-            <p>
-              Don&apos;t go by the name or ticker: copycats use famous ones. The address is the only thing that identifies the
-              real coin.
-            </p>
+            <p>Copy it from the coin&apos;s page on CoinGecko or Solscan, or from your swap app.</p>
+            <p>Don&apos;t go by the name: copycats use famous ones. Only the address identifies the real coin.</p>
           </details>
 
           <div className="wc-chips">
@@ -217,10 +208,10 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
                 </div>
                 {e.proceedsUsd !== null ? (
                   <>
-                    <div className="wc-cash-l">and sold it all at once at today&apos;s price, you&apos;d get back about <Src ids={e.src} /></div>
+                    <div className="wc-cash-l">and sold it all at once, you&apos;d get back about <Src ids={e.src} /></div>
                     <div className="wc-cash-v">
                       <b>{usd(e.proceedsUsd)}</b>
-                      <span>{e.slidePct !== null && e.slidePct > 0.05 ? `${pct(e.slidePct, 1)} lost to the price slide` : "the full amount"}</span>
+                      <span>{e.slidePct !== null && e.slidePct > 0.05 ? `${pct(e.slidePct, 1)} lost to the slide` : "the full amount"}</span>
                     </div>
                   </>
                 ) : (
@@ -230,7 +221,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
 
               <ul className="wc-flags">
                 {c.bad.length === 0 ? (
-                  <li><Check size={15} color="var(--ok)" aria-hidden="true" /> No red flags in the checks we could run</li>
+                  <li><Check size={15} color="var(--ok)" aria-hidden="true" /> No red flags</li>
                 ) : (
                   c.bad.slice(0, 3).map((f) => (
                     <li key={f.id}><TriangleAlert size={15} color="var(--bad)" aria-hidden="true" /><span>{f.title}</span></li>
@@ -276,18 +267,15 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
             </div>
             <p className="wc-head-when">
               {report.sample
-                ? <>A real coin, saved from the live CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
-                : <>Data fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
+                ? <>Real coin, saved from the CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
+                : <>Fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
             </p>
             {report.notes.length > 0 && <ul className="wc-notes">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
           </section>
 
           <section className="wc-section" aria-labelledby="checks-h">
             <h2 id="checks-h" className="wc-h2">The checklist</h2>
-            <p className="wc-lead">
-              The questions a careful buyer asks, answered from CoinGecko data. &ldquo;Not known&rdquo; means the data wasn&apos;t
-              there, never a guess.
-            </p>
+            <p className="wc-lead">&ldquo;Not known&rdquo; means the data wasn&apos;t there. We never guess.</p>
             <ul className="wc-checks">
               {c.checks.map((k) => {
                 const m = CHECK[k.status];
@@ -308,8 +296,8 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
               {report.priceUsd !== null && <>Price {price(report.priceUsd)}. </>}
               {report.marketCapUsd !== null
                 ? <>Market value {usd(report.marketCapUsd, { compact: true })}. </>
-                : report.fdvUsd !== null && <>Value of every coin that exists: {usd(report.fdvUsd, { compact: true })}. </>}
-              {report.volume24hUsd !== null && <>Traded {usd(report.volume24hUsd, { compact: true })} in its Solana pools in the last 24 hours. </>}
+                : report.fdvUsd !== null && <>All coins together: {usd(report.fdvUsd, { compact: true })}. </>}
+              {report.volume24hUsd !== null && <>{usd(report.volume24hUsd, { compact: true })} traded in 24h. </>}
               <Src ids={[h.src]} />
             </p>
             <TokenDetail r={c.row} report={report} />

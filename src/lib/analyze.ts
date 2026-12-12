@@ -122,24 +122,24 @@ const isoDay = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10
 export function estimateExit(h: Holding, value: number, report: Pick<WalletReport, "solMarket">): ExitEstimate {
   const base = { buyerUsd: null, safeChunkUsd: null };
   if (h.kind === "stable") {
-    return { ...base, basis: "cash", proceedsUsd: value, slidePct: 0, note: "A dollar coin: already as good as cash.", src: [h.src] };
+    return { ...base, basis: "cash", proceedsUsd: value, slidePct: 0, note: "A dollar coin: as good as cash.", src: [h.src] };
   }
   if (h.kind === "sol" || h.kind === "staked-sol") {
     const m = report.solMarket;
     const why =
       h.kind === "staked-sol"
-        ? "Staked SOL can be swapped back to SOL through its staking pool, so we count it at full value, like SOL."
+        ? "Staked SOL swaps back to SOL, so it counts at full value."
         : m?.volume24hUsd
-          ? `SOL trades about ${usd(m.volume24hUsd, { compact: true })} a day across exchanges, so we count it at full value.`
-          : "SOL is one of the most traded coins, so we count it at full value.";
+          ? `SOL trades about ${usd(m.volume24hUsd, { compact: true })} a day, so it counts at full value.`
+          : "SOL is one of the most traded coins, so it counts at full value.";
     return { ...base, basis: "deep", proceedsUsd: value, slidePct: 0, note: why, src: m ? [h.src, m.src] : [h.src] };
   }
   const e: ExitData | null | undefined = h.exit;
   if (e === undefined) {
-    return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "Not checked: we look closely at the largest coins only.", src: [h.src] };
+    return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "Not checked: only the largest coins are.", src: [h.src] };
   }
   if (e === null) {
-    return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "We couldn't load its trading pools.", src: [h.src] };
+    return { ...base, basis: "unknown", proceedsUsd: null, slidePct: null, note: "Its trading pools couldn't be loaded.", src: [h.src] };
   }
   if (e.pools.length === 0) {
     if (e.unreadPools > 0) {
@@ -147,7 +147,7 @@ export function estimateExit(h: Holding, value: number, report: Pick<WalletRepor
     }
     return {
       buyerUsd: 0, safeChunkUsd: 0, basis: "none", proceedsUsd: 0, slidePct: 100,
-      note: "We found no trading pools where SOL or dollar coins are waiting to buy it.", src: [h.src, ...e.src],
+      note: "Nobody is waiting to buy it with SOL or dollar coins.", src: [h.src, ...e.src],
     };
   }
   const buyer = sum(e.pools.map((p) => p.buyerUsd));
@@ -157,7 +157,7 @@ export function estimateExit(h: Holding, value: number, report: Pick<WalletRepor
     proceedsUsd: proceeds(value, buyer),
     slidePct: slidePct(value, buyer),
     safeChunkUsd: safeChunk(buyer, 1),
-    note: `About ${usd(buyer)} in SOL and dollar coins is waiting to buy it across ${plural(e.pools.length, "pool")}.`,
+    note: `${usd(buyer)} in SOL and dollar coins is waiting to buy it, across ${plural(e.pools.length, "pool")}.`,
     src: [h.src, ...e.src],
   };
 }
@@ -214,9 +214,9 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
     flags.push({
       id: "bait", level: "bad", title: bait.kind === "link" ? "Scam bait: a website in its name" : "Scam bait: a prize message",
       text: bait.kind === "link"
-        ? `This token's name points to a website (${bait.match}). Tokens like this are sent out for free to lure people to a fake site that asks them to connect their wallet and sign. That signature can empty the wallet.`
-        : `This token's name reads like an advert ("${bait.match}"). Free tokens with messages like this lure people to fake sites that empty wallets once you connect and sign.`,
-      fix: "Never visit the website or follow the message in this token's name, and never connect your wallet or sign anything there. You can simply ignore the token.",
+        ? `Its name points to a website (${bait.match}): a lure to a fake site that empties wallets when you connect and sign.`
+        : `Its name reads like an advert ("${bait.match}"): a lure to a fake site that empties wallets when you connect and sign.`,
+      fix: "Never visit the site in its name or connect your wallet there. Just ignore the token.",
       evidence: [
         { label: "Found in its name", value: bait.match, src: [h.src] },
         { label: "Token address", value: shortAddress(h.address), src: [h.src] },
@@ -228,8 +228,8 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
   if (famous) {
     flags.push({
       id: "copycat", level: "bad", title: `Not the real ${famous}`,
-      text: `This coin uses the ${sym} ticker but it isn't ${famous}. It's a different coin with its own, much smaller market, so its price and any links attached to it can't be trusted.`,
-      fix: `Copycats aren't worth what the real ${famous} is. Don't count them as ${famous}, and never open links or websites that come with them.`,
+      text: `It uses the ${sym} ticker but isn't ${famous}: a different, much smaller coin. Don't trust its price or links.`,
+      fix: `Don't count it as ${famous}, and never open its links.`,
       evidence: [
         { label: "Token address", value: shortAddress(h.address), src: [h.src] },
         { label: "Listed on CoinGecko", value: h.coingeckoId ? `yes (${h.coingeckoId})` : "no", src: [h.src] },
@@ -239,16 +239,16 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
   if (s?.honeypot === true) {
     flags.push({
       id: "honeypot", level: "bad", title: "Flagged as a honeypot",
-      text: "CoinGecko flags this coin as a honeypot: people can buy it but may not be able to sell it.",
-      fix: "Honeypots may never be sellable. Don't buy more, and never open links that come with them.",
+      text: "CoinGecko flags it as a honeypot: you can buy it but may not be able to sell.",
+      fix: "Don't buy more, and never open its links.",
       evidence: [{ label: "Honeypot check", value: "flagged", src: [s.src] }],
     });
   }
   if (exit.basis === "none") {
     flags.push({
       id: "no-buyers", level: "bad", title: "No buyers found",
-      text: "We found no trading pools where SOL or dollar coins are waiting to buy this coin, so selling it may not be possible.",
-      fix: "With nobody buying, count it as worth nothing for now.",
+      text: "Nobody is waiting to buy it with SOL or dollar coins, so it may not be sellable.",
+      fix: "Count it as worth nothing for now.",
       evidence: [
         { label: "Pools listed by CoinGecko", value: String(h.exit?.poolsSeen ?? 0), src: exit.src },
         { label: "Pools paired with SOL or dollar coins", value: "0", src: exit.src },
@@ -260,8 +260,8 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
   if (s?.launchpadDone === false && !established) {
     flags.push({
       id: "launchpad", level: "bad", title: "Still on its launchpad",
-      text: "This coin hasn't graduated from its launchpad to open trading yet. Most launchpad coins never do, and their prices are fragile.",
-      fix: "Most launchpad coins never graduate. Keep them small, like a lottery ticket.",
+      text: "It hasn't left its launchpad for open trading. Most never do.",
+      fix: "Keep it small, like a lottery ticket.",
       evidence: [{ label: "Launchpad finished", value: "no", src: [s.src] }],
     });
   }
@@ -269,43 +269,43 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
     flags.push({
       id: "freeze", level: established ? "note" : "bad", title: "Can be frozen",
       text: established
-        ? "Someone still holds the power to freeze this coin in wallets. Some big projects keep it for legal reasons, but it means coins can be frozen."
-        : "Someone still holds the power to freeze this coin in your wallet. If they use it, you can't sell or move it.",
+        ? "Someone can still freeze it in wallets. Some big projects keep this power for legal reasons."
+        : "Someone can still freeze it in your wallet. Then you can't sell or move it.",
       evidence: [{ label: "Freeze authority", value: "still active", src: [s.src] }],
     });
   }
   if (s?.mintAuthority === "yes") {
     flags.push({
       id: "mint", level: established ? "note" : "bad", title: "More can be created",
-      text: "Someone can still create more of this coin. A flood of new coins can push the price down.",
+      text: "Someone can still create more of it, which can push the price down.",
       evidence: [{ label: "Mint authority", value: "still active", src: [s.src] }],
     });
   }
   if (ageDays !== null && ageDays < 30) {
     flags.push({
       id: "young", level: "note", title: ageDays < 2 ? "Brand new" : `Only ${ageDays} days old`,
-      text: "Its first trading pool appeared very recently. Brand-new coins swing wildly and many fade fast.",
+      text: "Its first trading pool is very recent. New coins swing wildly and many fade.",
       evidence: [{ label: "Oldest pool created", value: h.exit?.oldestPoolAt?.slice(0, 10) ?? "—", src: h.exit?.src }],
     });
   }
   if (s && s.top10Pct !== null && s.top10Pct >= 50 && !established) {
     flags.push({
       id: "whales", level: "note", title: `Top 10 wallets hold ${pct(s.top10Pct)}`,
-      text: "A few wallets own most of this coin (some may be exchanges or the project itself). If they sell, the price can drop fast.",
+      text: "A few wallets own most of it. If they sell, the price can drop fast.",
       evidence: [{ label: "Supply held by the 10 biggest wallets", value: pct(s.top10Pct, 1), src: [s.src] }],
     });
   }
   if (s && s.devPct !== null && s.devPct >= 5) {
     flags.push({
       id: "dev", level: "note", title: `Creator holds ${pct(s.devPct)}`,
-      text: "The creator's wallet still holds a big slice. A creator selling is a common way small coins crash.",
+      text: "The creator still holds a big slice. Creators selling is a common way small coins crash.",
       evidence: [{ label: "Creator's share of supply", value: pct(s.devPct, 1), src: [s.src] }],
     });
   }
   if (s && s.gtScore !== null && s.gtScore < 25) {
     flags.push({
       id: "low-trust", level: "note", title: `Low trust score (${Math.round(s.gtScore)}/100)`,
-      text: "GeckoTerminal's trust score looks at a coin's pools, trading, age, info and holders. This one scores low.",
+      text: "GeckoTerminal's trust score (pools, trading, age, holders) is low.",
       evidence: [{ label: "GeckoTerminal score", value: `${Math.round(s.gtScore)}/100`, src: [s.src] }],
     });
   }
@@ -315,7 +315,7 @@ export function flagsFor(h: Holding, exit: ExitEstimate, ageDays: number | null,
   if (sells >= 50 && sells > buys * 1.5) {
     flags.push({
       id: "selling", level: "note", title: "More sellers than buyers today",
-      text: `In its main pools over the last 24 hours there were ${sells.toLocaleString("en-US")} sells and only ${buys.toLocaleString("en-US")} buys.`,
+      text: `${sells.toLocaleString("en-US")} sells and ${buys.toLocaleString("en-US")} buys in its main pools in 24 hours.`,
       evidence: [{ label: "24h sells vs buys", value: `${sells} vs ${buys}`, src: [...new Set(pools.map((p) => p.src))] }],
     });
   }
@@ -481,34 +481,34 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
       id: "cashout", label: "Easy to cash out", max: 30,
       points: 30 * clamp01(1 - knownHaircutPct / 25),
       why: knownHaircutPct < 0.5
-        ? "Everything here could be sold at about the screen price."
-        : `Selling everything at once would lose about ${pct(haircutPct)} (${money(haircutUsd)}) to the price slide.${unknownShare > 10 ? ` ${pct(unknownShare)} of the value couldn't be estimated.` : ""}`,
+        ? "Everything sells at about the screen price."
+        : `Selling it all at once loses about ${pct(haircutPct)} (${money(haircutUsd)}).${unknownShare > 10 ? ` ${pct(unknownShare)} couldn't be estimated.` : ""}`,
       src: [...new Set(all.flatMap((r) => r.exit.src))],
     },
     {
       id: "spread", label: "Not all in one coin", max: 20,
       points: 20 * clamp01((90 - (biggest?.pct ?? 0)) / 60),
-      why: biggest ? `${biggest.label} is ${pct(biggest.pct)} of the wallet.` : "It's all in dollar coins.",
+      why: biggest ? `${biggest.label} is ${pct(biggest.pct)} of the wallet.` : "All in dollar coins.",
       src: [balancesSrc],
     },
     {
       id: "cushion", label: "Steady money cushion", max: 15,
       points: 15 * clamp01(stablePct / 25),
-      why: stableUsd > 0 ? `${pct(stablePct)} is in dollar coins (${money(stableUsd)}).` : "Nothing is in dollar coins.",
+      why: stableUsd > 0 ? `${pct(stablePct)} in dollar coins (${money(stableUsd)}).` : "Nothing in dollar coins.",
       src: [balancesSrc],
     },
     {
       id: "safety", label: "No red-flag coins", max: 30,
       points: 30 * clamp01(1 - riskyPct / 40),
       why: riskyUsd > 0
-        ? `${pct(riskyPct)} is in coins with a red flag: ${nameList(redFlagged)}.`
+        ? `${pct(riskyPct)} in red-flag coins: ${nameList(redFlagged)}.`
         : "No red flags in the coins we checked.",
       src: [...new Set(rows.flatMap((r) => (r.h.safety ? [r.h.safety.src] : [])))],
     },
     {
       id: "clutter", label: "No junk tokens", max: 5,
       points: 5 * clamp01(1 - junk / 40),
-      why: junk > 0 ? `${plural(junk, "tiny or unknown token")}, usually uninvited spam.` : "No junk tokens.",
+      why: junk > 0 ? `${plural(junk, "tiny or unknown token")}, usually spam.` : "None.",
       src: [balancesSrc],
     },
   ];
@@ -521,13 +521,13 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
     lost < weakest.max * 0.2
       ? "Nothing serious stands out."
       : weakest.id === "cashout"
-        ? `Selling everything today would likely get about ${money(cashOutUsd)}, not the ${money(screenUsd)} on screen.`
+        ? `Selling it all today would likely get ${money(cashOutUsd)}, not ${money(screenUsd)}.`
         : weakest.id === "spread" && biggest
           ? `${pct(biggest.pct)} of the money rides on ${biggest.label}.`
           : weakest.id === "cushion"
-            ? "There's little or nothing in steady dollar coins to fall back on."
+            ? "Little or nothing in steady dollar coins to fall back on."
             : weakest.id === "safety"
-              ? `${pct(riskyPct)} sits in coins with red flags.`
+              ? `${pct(riskyPct)} is in coins with red flags.`
               : "Mostly small things to tidy up.";
   const headline =
     status === "healthy" ? "This wallet looks healthy" : status === "attention" ? "Mostly okay, with things to watch" : "This wallet needs attention";

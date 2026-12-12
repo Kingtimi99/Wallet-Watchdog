@@ -13,7 +13,7 @@ describe("rules", () => {
     const single = res.find((r) => r.id === "max-single")!;
     expect(single.status).toBe("fail");
     expect(single.fix).toMatch(/move about \$5,000 out of MEME/);
-    expect(single.fix).toMatch(/price slide/);
+    expect(single.fix).toMatch(/At once, that loses about \$[0-9,]+; in pieces of/);
   });
 
   it("passes everything for a tidy wallet", () => {
@@ -36,7 +36,7 @@ describe("rules", () => {
     const res = evaluate(a, balanced).find((r) => r.id === "no-red-flags")!;
     expect(res.status).toBe("fail");
     expect(res.detail).toBe("WIF: not the real dogwifhat.");
-    expect(res.fix).toMatch(/WIF: Copycats aren't worth what the real dogwifhat is/);
+    expect(res.fix).toMatch(/WIF: Don't count it as dogwifhat/);
   });
 
   it("can't confirm safety rules when big coins weren't checked", () => {
@@ -59,7 +59,7 @@ describe("rules", () => {
     const fake = token("USDC", 500, 1e6, { coingeckoId: null });
     const a = analyze(report([token("MEME", 9000, 2000), fake, stable(100), token("DUST", 0.3, 10)]));
     const fixes = topFixes(a, evaluate(a, balanced), 10);
-    expect(fixes[0]).toMatch(/USDC: Copycats aren't worth what the real USD Coin is/);
+    expect(fixes[0]).toMatch(/USDC: Don't count it as USD Coin/);
     expect(fixes.at(-1)).toMatch(/Ignore the 1 tiny or unknown token/);
     expect(topFixes(a, evaluate(a, balanced))).toHaveLength(4);
   });

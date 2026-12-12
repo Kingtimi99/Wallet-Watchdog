@@ -36,8 +36,8 @@ describe("address box checks", () => {
   });
 
   it("explains Ethereum addresses and .sol names", () => {
-    expect(checkAddressInput("0x52908400098527886E0F7030069857D2E4169EE7")?.message).toMatch(/Ethereum-style address/);
-    expect(checkAddressInput("example.sol")?.message).toMatch(/\.sol aren't supported yet/);
+    expect(checkAddressInput("0x52908400098527886E0F7030069857D2E4169EE7")?.message).toMatch(/Ethereum address/);
+    expect(checkAddressInput("example.sol")?.message).toMatch(/\.sol names aren't supported yet/);
     expect(checkAddressInput("hello")?.message).toMatch(/doesn't look like a Solana wallet address/);
   });
 });

@@ -1,4 +1,4 @@
-# Wallet Checkup
+# Wallet Watchdog
 
 **A plain-English health check for any Solana wallet.** Paste a public wallet address and see what it holds, what you could really sell it for, which red flags it has, and what to fix first. It's read-only, needs no sign-up, and every number shows where it came from.
 
@@ -15,7 +15,7 @@ Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer A
 
 A wallet app shows one big number: everything you hold, priced at today's price. That number assumes you could sell it all without moving the price. For small coins you can't. In the meme-coin example above (saved from the live CoinGecko API on 11 Dec 2026), the screen says **$33,970**, but selling everything at once would likely bring about **$19,208**. Only about $33,000 is waiting to buy its main coin.
 
-Beginners also can't easily tell a copycat "USDC" from the real one, or know that someone can still freeze a coin they hold. Wallet Checkup turns all of this into a score, a few plain sentences and a short list of fixes. Nobody has to connect a wallet.
+Beginners also can't easily tell a copycat "USDC" from the real one, or know that someone can still freeze a coin they hold. Wallet Watchdog turns all of this into a score, a few plain sentences and a short list of fixes. Nobody has to connect a wallet.
 
 ## Try it in 10 seconds
 
@@ -220,6 +220,6 @@ How each protection works, how it was tested, and how to report a problem: [SECU
 
 ## Credits
 
-Data powered by [CoinGecko API](https://www.coingecko.com/en/api), including on-chain data from [GeckoTerminal](https://www.geckoterminal.com). Wallet Checkup is not financial advice.
+Data powered by [CoinGecko API](https://www.coingecko.com/en/api), including on-chain data from [GeckoTerminal](https://www.geckoterminal.com). Wallet Watchdog is not financial advice.
 
 Built from scratch for the Long Tail hackathon (CoinGecko API × Superteam). First commit: 3 Dec 2026.

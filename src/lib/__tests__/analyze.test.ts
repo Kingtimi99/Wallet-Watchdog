@@ -23,7 +23,7 @@ describe("analyze", () => {
     expect(a.cashOutUsd).toBe(1000);
     expect(a.biggest?.key).toBe("SOL");
     expect(a.biggest?.pct).toBeCloseTo(90, 10);
-    expect(a.rows.find((r) => r.h.symbol === "JitoSOL")?.exit.note).toMatch(/staking pool/);
+    expect(a.rows.find((r) => r.h.symbol === "JitoSOL")?.exit.note).toMatch(/swaps back to SOL/);
   });
 
   it("estimates the cash-out of a thin coin with the pool formula", () => {

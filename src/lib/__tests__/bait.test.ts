@@ -55,7 +55,7 @@ describe("scam-bait token names", () => {
     expect(a.rows.map((r) => r.h.symbol)).toEqual(["USDC"]); // tiny ones still hidden from the table
     expect(a.bait.map((b) => [b.symbol, b.kind])).toEqual([["DROP", "link"], ["WIN", "lure"]]);
     expect(topFixes(a, [])[0]).toMatch(/2 tokens/);
-    expect(topFixes(a, [])[0]).toMatch(/never connect your wallet/i);
+    expect(topFixes(a, [])[0]).toMatch(/never visit the sites/i);
   });
 
   it("finds bait even in a wallet with nothing of value", () => {

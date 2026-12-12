@@ -241,8 +241,8 @@ export default function App() {
           </h1>
           <p className="wc-sub">
             {treasury
-              ? "Set your limits, test any public wallet, and export a dated audit report with the evidence behind every finding."
-              : "Paste any public wallet address. See what you hold, what you could really sell it for, and what to fix, in plain English."}
+              ? "Set your limits, test any wallet, and export a dated audit report."
+              : "Paste a wallet address. See what it's really worth and what to fix."}
           </p>
 
           <form className="wc-field" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -261,14 +261,10 @@ export default function App() {
             <details className="wc-help">
               <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find my wallet address?</summary>
               <p>
-                In your wallet app (like Phantom or Solflare), tap <b>Receive</b> and copy your Solana address: 32 to 44 letters
-                and numbers. If your coins are on an exchange like Coinbase, the exchange holds them for you, so there&apos;s no
-                wallet of your own to check.
+                In your wallet app (like Phantom), tap <b>Receive</b> and copy your Solana address. Coins on an exchange like
+                Coinbase aren&apos;t in a wallet of your own.
               </p>
-              <p>
-                Sharing your address is safe: anyone can see what it holds, but nobody can move your money with it. Never type
-                your secret recovery phrase anywhere, including here.
-              </p>
+              <p>Sharing your address is safe. Never share your recovery phrase, here or anywhere.</p>
             </details>
           )}
 
