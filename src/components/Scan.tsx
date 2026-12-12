@@ -7,7 +7,7 @@ import { LoadingSteps } from "./Sections";
 export default function ScanCards({ what, address, steps }: { what: string; address: string | null; steps: string[] | null }) {
   return (
     <>
-      <section className="wc-card wc-ov-main wc-skel" aria-label={`Checking the ${what}`} aria-busy="true">
+      <section className="wc-card wc-ov-value wc-skel" aria-label={`Checking the ${what}`} aria-busy="true">
         <div className="wc-ov-h">
           <span>Checking {what}</span>
           {address && <code className="wc-mono-i">{shortAddress(address)}</code>}

@@ -7,12 +7,13 @@ import {
 } from "lucide-react";
 import { analyzeCoin, BUY_AMOUNTS, COIN_METHOD, type CheckStatus, type CoinVerdict } from "@/lib/coin";
 import { COIN_SAMPLES, DEFAULT_COIN_SAMPLE_ID, coinSampleById } from "@/lib/coinSamples";
-import { plural, pct, price, usd, utcStamp } from "@/lib/format";
+import { pct, price, usd, utcStamp } from "@/lib/format";
 import { checkAddressInput, looksSecret, SECRET_WARNING } from "@/lib/input";
 import { solscanToken } from "@/lib/links";
 import { cleanCoinReport } from "@/lib/text";
 import { shortAddress } from "@/lib/tokens";
 import type { CoinReport, ReportError } from "@/lib/types";
+import { ValueChart } from "./charts";
 import { TokenDetail } from "./Holdings";
 import FinePrint from "./Fine";
 import Avatar from "./Avatar";
@@ -76,6 +77,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
   const [failed, setFailed] = useState<{ req: CoinReq; message: string } | null>(null);
   const [buyUsd, setBuyUsd] = useState(1_000);
   const [copied, setCopied] = useState(false);
+  const [checkTab, setCheckTab] = useState<"issues" | "passed">("issues");
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +148,9 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
   const v = c ? VERDICT[c.verdict] : null;
   const e = c?.row.exit;
   const solscan = h ? solscanToken(h.address) : null;
+  const issues = c ? c.checks.filter((k) => k.status !== "pass") : [];
+  const tally = { fail: 0, warn: 0, pass: 0, unknown: 0 };
+  for (const k of c?.checks ?? []) tally[k.status]++;
 
   return (
     <SourcesProvider sources={report?.sources ?? []}>
@@ -189,78 +194,114 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
           <ScanCards key={req.address} what="coin" address={req.address} steps={STEPS} />
         ) : c && h && v && e && report ? (
           <>
-            <section className="wc-card wc-ov-main" aria-label="Coin check summary">
-              <div className="wc-ov-h">
-                <span>Coin check</span>
+            <section className="wc-card wc-ov-value" aria-label="Coin price">
+              <div className="wc-ov-coin">
+                <Avatar symbol={h.symbol} size={40} />
+                <span className="wc-ov-name"><b>{h.symbol}</b><small>{h.name} · <span className="wc-mono-i">{shortAddress(h.address)}</span></small></span>
                 <Chip tone={v.tone}>{v.label}</Chip>
               </div>
-              <div className="wc-ov-coin">
-                <Avatar symbol={h.symbol} size={36} />
-                <span className="wc-ov-name"><b>{h.symbol}</b><small>{h.name} · <span className="wc-mono-i">{shortAddress(h.address)}</span></small></span>
-              </div>
-              <p className="wc-ov-say"><b>{c.headline}.</b> {c.summary}</p>
-
-              <div className="wc-cash">
-                <div className="wc-cash-l" id="buy-l">If you bought</div>
-                <div className="wc-amounts" role="group" aria-labelledby="buy-l">
+              <dl className="wc-ov-stats wc-ov-top">
+                <div><dt>Price <Src ids={[h.src]} /></dt><dd>{price(report.priceUsd)}</dd></div>
+                {report.marketCapUsd !== null
+                  ? <div><dt>Market value</dt><dd>{usd(report.marketCapUsd, { compact: true })}</dd></div>
+                  : report.fdvUsd !== null && <div><dt>All coins together</dt><dd>{usd(report.fdvUsd, { compact: true })}</dd></div>}
+                <div><dt>Traded in 24h</dt><dd>{report.volume24hUsd !== null ? usd(report.volume24hUsd, { compact: true }) : "—"}</dd></div>
+              </dl>
+              {h.history && h.history.closes.length > 1 ? (
+                <>
+                  <div className="wc-ov-ch"><span>Price, last {h.history.closes.length} days <Src ids={[h.history.src]} /></span></div>
+                  <ValueChart points={h.history.closes} format={price} label={`${h.symbol} price over the last ${h.history.closes.length} days`} />
+                </>
+              ) : (
+                <>
+                  <div className="wc-ov-ch"><span>No price history yet. Key facts <Src ids={[h.src, h.safety?.src, h.market?.src]} /></span></div>
+                  <dl className="wc-kv wc-ov-kv wc-ov-facts">
+                    {h.safety?.holders != null && <><dt>Holders</dt><dd>{h.safety.holders.toLocaleString("en-US")}</dd></>}
+                    {h.safety?.top10Pct != null && <><dt>Top 10 wallets hold</dt><dd>{pct(h.safety.top10Pct, 1)}</dd></>}
+                    {h.safety?.devPct != null && <><dt>Creator holds</dt><dd>{pct(h.safety.devPct, 1)}</dd></>}
+                    {c.row.exit.basis === "pools" && h.exit && <><dt>Waiting to buy it</dt><dd>{usd(h.exit.pools.reduce((t, p) => t + p.buyerUsd, 0))}</dd></>}
+                    {c.row.ageDays !== null && <><dt>Age</dt><dd>{c.row.ageDays} days</dd></>}
+                    <dt>Listed on CoinGecko</dt><dd>{h.coingeckoId ? "Yes" : "No"}</dd>
+                  </dl>
+                </>
+              )}
+              <div className="wc-stress wc-buy">
+                <span id="buy-l">If you bought</span>
+                <span className="wc-amounts" role="group" aria-labelledby="buy-l">
                   {BUY_AMOUNTS.map((n) => (
                     <button key={n} type="button" className="wc-ch" aria-pressed={buyUsd === n} onClick={() => setBuyUsd(n)}>{usd(n)}</button>
                   ))}
-                </div>
-                {e.proceedsUsd !== null ? (
-                  <dl className="wc-ov-stats">
-                    <div>
-                      <dt>and sold it all at once <Src ids={e.src} /></dt>
-                      <dd>
-                        {usd(e.proceedsUsd)}
-                        {e.slidePct !== null && e.slidePct > 0.05 && <span className="wc-dn">{pct(e.slidePct, 1)}</span>}
-                      </dd>
-                    </div>
-                  </dl>
-                ) : (
-                  <p className="wc-card-s">{e.note} <Src ids={e.src} /></p>
-                )}
+                </span>
+                <span className="wc-stress-v">
+                  {e.proceedsUsd !== null
+                    ? <>sold at once: {usd(e.proceedsUsd)} {e.slidePct !== null && e.slidePct > 0.05 && <span className="wc-dn">{pct(e.slidePct, 1)}</span>} <Src ids={e.src} /></>
+                    : <>{e.note} <Src ids={e.src} /></>}
+                </span>
               </div>
               <p className="wc-ov-when">Checked {utcStamp(report.fetchedAt)}</p>
             </section>
 
-            <section className="wc-card wc-ov-list" aria-labelledby="ov-checks">
+            <section className="wc-card wc-ov-health" aria-label="Safety summary">
               <div className="wc-ov-h">
-                <h2 id="ov-checks"><TriangleAlert size={16} aria-hidden="true" color="var(--bad)" /> Checks to look at</h2>
-                <a href="#checks-h" className="wc-more-link">All checks <ChevronRight size={14} aria-hidden="true" /></a>
+                <h2>Safety check</h2>
+                <a href="#checks-h" className="wc-more-link">Details <ChevronRight size={14} aria-hidden="true" /></a>
               </div>
-              {c.checks.filter((k) => k.status !== "pass").length === 0 ? (
-                <p className="wc-ov-empty"><CircleCheck size={16} color="var(--ok)" aria-hidden="true" /> Every check passed.</p>
-              ) : (
-                <ul className="wc-ov-rows">
-                  {c.checks.filter((k) => k.status !== "pass").slice(0, 5).map((k) => {
-                    const m = CHECK[k.status];
-                    return (
-                      <li key={k.id}>
-                        <m.Icon size={18} color={m.color} aria-hidden="true" />
-                        <span className="wc-ov-name"><b>{k.label}</b><small>{m.label}{k.value && k.value !== m.label ? `: ${k.value}` : ""}</small></span>
-                      </li>
-                    );
-                  })}
+              <div className="wc-safe" role="img" aria-label={(["fail", "warn", "pass", "unknown"] as const).map((s) => `${tally[s]} ${CHECK[s].label.toLowerCase()}`).join(", ")}>
+                <div className="wc-safe-bar" aria-hidden="true">
+                  {(["fail", "warn", "pass", "unknown"] as const).map((s) => tally[s] > 0 && <span key={s} className={`is-${s}`} style={{ flexGrow: tally[s] }} />)}
+                </div>
+                <div className="wc-safe-n" aria-hidden="true">
+                  {(["fail", "warn", "pass", "unknown"] as const).map((s) => (
+                    <span key={s} className={`is-${s}`}><b>{tally[s]}</b>{CHECK[s].label}</span>
+                  ))}
+                </div>
+              </div>
+              <div className={`wc-verdict is-${v.tone}`}>
+                <v.Icon size={20} color={v.color} aria-hidden="true" />
+                <p className="wc-ov-say"><b>{c.headline}.</b> {c.summary}</p>
+              </div>
+              {c.bad.length + c.notes.length > 0 && (
+                <ul className="wc-ov-rows wc-ov-flags">
+                  {[...c.bad, ...c.notes].slice(0, 3).map((f) => (
+                    <li key={f.id}>
+                      <TriangleAlert size={16} color={f.level === "bad" ? "var(--bad)" : "var(--warn)"} aria-hidden="true" />
+                      <span className="wc-ov-name"><b>{f.title}</b><small>{f.text}</small></span>
+                    </li>
+                  ))}
                 </ul>
               )}
             </section>
 
-            <section className="wc-card wc-ov-list" aria-labelledby="ov-facts">
+            <section className="wc-card wc-ov-list" aria-label="Checks">
               <div className="wc-ov-h">
-                <h2 id="ov-facts">Key facts <Src ids={[h.src, h.safety?.src, h.market?.src]} /></h2>
-                <a href="#coin-h" className="wc-more-link">More <ChevronRight size={14} aria-hidden="true" /></a>
+                <h2>Checks</h2>
+                <a href="#checks-h" className="wc-more-link">All <ChevronRight size={14} aria-hidden="true" /></a>
               </div>
-              <dl className="wc-kv wc-ov-kv">
-                <dt>Price</dt><dd>{price(report.priceUsd)}</dd>
-                {report.marketCapUsd !== null
-                  ? <><dt>Market value</dt><dd>{usd(report.marketCapUsd, { compact: true })}</dd></>
-                  : report.fdvUsd !== null && <><dt>All coins together</dt><dd>{usd(report.fdvUsd, { compact: true })}</dd></>}
-                <dt>Traded in 24h</dt><dd>{report.volume24hUsd !== null ? usd(report.volume24hUsd, { compact: true }) : "Not known"}</dd>
-                {h.safety?.holders != null && <><dt>Holders</dt><dd>{h.safety.holders.toLocaleString("en-US")}</dd></>}
-                {h.safety?.top10Pct != null && <><dt>Top 10 wallets hold</dt><dd>{pct(h.safety.top10Pct, 1)}</dd></>}
-                {c.row.ageDays !== null && <><dt>Age</dt><dd>{plural(c.row.ageDays, "day")}</dd></>}
-              </dl>
+              <div className="wc-tabs" role="tablist" aria-label="Checks">
+                <button type="button" role="tab" aria-selected={checkTab === "issues"} onClick={() => setCheckTab("issues")}>
+                  To look at<span className={`wc-tab-n ${issues.length ? "is-on" : ""}`}>{issues.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={checkTab === "passed"} onClick={() => setCheckTab("passed")}>
+                  Passed<span className="wc-tab-n">{tally.pass}</span>
+                </button>
+              </div>
+              <div role="tabpanel">
+                {(checkTab === "issues" ? issues : c.checks.filter((k) => k.status === "pass")).length === 0 ? (
+                  <p className="wc-ov-empty"><CircleCheck size={16} color="var(--ok)" aria-hidden="true" /> {checkTab === "issues" ? "Every check passed." : "No checks passed."}</p>
+                ) : (
+                  <ul className="wc-ov-rows">
+                    {(checkTab === "issues" ? issues : c.checks.filter((k) => k.status === "pass")).slice(0, 6).map((k) => {
+                      const m = CHECK[k.status];
+                      return (
+                        <li key={k.id}>
+                          <m.Icon size={18} color={m.color} aria-hidden="true" />
+                          <span className="wc-ov-name"><b>{k.label}</b><small>{m.label}{k.value && k.value !== m.label ? `: ${k.value}` : ""}</small></span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             </section>
           </>
         ) : error ? (

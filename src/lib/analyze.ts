@@ -101,7 +101,16 @@ export type Analysis = {
   headline: string;
   summary: string;
   badDay: BadDay | null;
+  valueHistory: ValueHistory | null;
   balancesSrc: SourceId;
+};
+
+/** Today's coins valued at each day's closing price: what this wallet would have been worth. */
+export type ValueHistory = {
+  points: [number, number][]; // [unix seconds, USD], oldest first; the last point is today's screen value
+  changePct: number; // first point to today
+  coveragePct: number; // share of today's value with price history (or dollar coins); the rest is held flat
+  src: SourceId[];
 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -387,6 +396,56 @@ export function replayWorstDay(rows: { h: Holding; value: number; group: Row["gr
   };
 }
 
+/**
+ * Values today's holdings at each daily close of the last ~90 days. Dollar coins count at face value;
+ * coins with no price history are held at today's value (and reported in coveragePct). Returns null
+ * when less than 60% of the value can be traced.
+ */
+export function replayValue(rows: { h: Holding; value: number; group: Row["group"] }[], total: number, report: WalletReport): ValueHistory | null {
+  if (total <= 0) return null;
+  type Series = { usd: number; closes: [number, number][]; src: SourceId };
+  let flat = 0;
+  let solUsd = 0;
+  let stable = 0;
+  const series: Series[] = [];
+  for (const r of rows) {
+    if (r.group === "USD") stable += r.value;
+    else if (r.group === "SOL") solUsd += r.value;
+    else if (r.h.history && r.h.history.closes.length > 1) series.push({ usd: r.value, closes: r.h.history.closes, src: r.h.history.src });
+    else flat += r.value;
+  }
+  if (solUsd > 0) {
+    if (report.solHistory && report.solHistory.closes.length > 1) series.push({ usd: solUsd, closes: report.solHistory.closes, src: report.solHistory.src });
+    else flat += solUsd;
+  }
+  const traced = stable + sum(series.map((x) => x.usd));
+  if (series.length === 0 || traced / total < 0.6) return null;
+
+  // Start where every sizeable coin (5% or more of the wallet) has a price.
+  const start = Math.max(...series.filter((x) => x.usd >= total * 0.05).map((x) => x.closes[0][0]), series[0].closes[0][0]);
+  const times = [...new Set(series.flatMap((x) => x.closes.map((c) => c[0])))].filter((t) => t >= start).sort((a, b) => a - b);
+  if (times.length < 2) return null;
+  const cursor = series.map(() => 0);
+  const points: [number, number][] = times.map((t) => {
+    let v = stable + flat;
+    series.forEach((x, i) => {
+      while (cursor[i] + 1 < x.closes.length && x.closes[cursor[i] + 1][0] <= t) cursor[i]++;
+      const last = x.closes[x.closes.length - 1][1];
+      const c = x.closes[cursor[i]][0] <= t ? x.closes[cursor[i]][1] : x.closes[0][1];
+      v += last > 0 ? x.usd * (c / last) : x.usd;
+    });
+    return [t, v];
+  });
+  // Close on today's screen value, so the chart ends where the rest of the page starts.
+  points[points.length - 1] = [points[points.length - 1][0], total];
+  return {
+    points,
+    changePct: points[0][1] > 0 ? (total / points[0][1] - 1) * 100 : 0,
+    coveragePct: (traced / total) * 100,
+    src: [...new Set(series.map((x) => x.src))],
+  };
+}
+
 function exposuresOf(rows: Row[], total: number): Exposure[] {
   const groups = new Map<string, Exposure>();
   for (const r of rows) {
@@ -430,7 +489,7 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
       summary: unpriced > 0
         ? `This wallet only holds ${plural(unpriced, "token")} with no market price, which usually means spam.`
         : "This wallet is empty on Solana.",
-      badDay: null, balancesSrc,
+      badDay: null, valueHistory: null, balancesSrc,
     };
   }
 
@@ -544,6 +603,7 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
     uncheckedSafetyPct: (uncheckedSafetyUsd / screenUsd) * 100,
     score, parts, status, headline, summary,
     badDay: replayWorstDay(all, screenUsd, report),
+    valueHistory: replayValue(all, screenUsd, report),
     balancesSrc,
   };
 }

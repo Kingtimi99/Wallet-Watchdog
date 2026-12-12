@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { dayLabel, price } from "@/lib/format";
 
 type Closes = [number, number][]; // [unix seconds, USD], oldest first
@@ -112,6 +112,121 @@ export function PriceChart({ closes, symbol }: { closes: Closes; symbol: string 
           </table>
         </div>
       </details>
+    </figure>
+  );
+}
+
+/**
+ * The big chart on the overview: an area chart that fills its card, coloured by direction (green up,
+ * red down), with a value axis on the right, a crosshair and readout that follow the pointer (or the
+ * arrow keys), and an optional marked day. Lines are SVG; dots and labels are HTML so they stay round
+ * and sharp at any width.
+ */
+export function ValueChart({ points, format, label, mark }: {
+  points: Closes;
+  format: (n: number) => string;
+  label: string;
+  mark?: { day: string; text: string } | null;
+}) {
+  const [at, setAt] = useState<number | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const gid = `vc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  if (points.length < 2) return null;
+
+  const W = 600;
+  const H = 200;
+  const ys = points.map((p) => p[1]);
+  const lo0 = Math.min(...ys);
+  const hi0 = Math.max(...ys);
+  const padY = (hi0 - lo0 || hi0 || 1) * 0.08;
+  const lo = Math.max(0, lo0 - padY);
+  const hi = hi0 + padY;
+  const t0 = points[0][0];
+  const t1 = points[points.length - 1][0];
+  const fx = (t: number) => (t - t0) / (t1 - t0 || 1); // 0..1
+  const fy = (v: number) => 1 - (v - lo) / (hi - lo || 1); // 0..1 from top
+  const line = points.map((p, i) => `${i ? "L" : "M"}${(fx(p[0]) * W).toFixed(1)},${(fy(p[1]) * H).toFixed(1)}`).join("");
+  const area = `${line}L${W},${H}L0,${H}Z`;
+  const up = points[points.length - 1][1] >= points[0][1];
+  const color = up ? "var(--ok)" : "var(--bad)";
+  const last = points.length - 1;
+  const shown = at ?? last;
+  const p = points[shown];
+  const markIdx = mark ? points.findIndex((q) => isoDay(q[0]) === mark.day) : -1;
+  const ticks = [hi0, (hi0 + lo0) / 2, lo0];
+
+  const nearest = (clientX: number) => {
+    const r = boxRef.current?.getBoundingClientRect();
+    if (!r || r.width === 0) return;
+    const x = (clientX - r.left) / r.width;
+    let best = 0;
+    for (let i = 1; i < points.length; i++) if (Math.abs(fx(points[i][0]) - x) < Math.abs(fx(points[best][0]) - x)) best = i;
+    setAt(best);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: -points.length, End: points.length } as Record<string, number>;
+    if (!(e.key in step)) return;
+    e.preventDefault();
+    setAt(Math.min(last, Math.max(0, (at ?? last) + step[e.key])));
+  };
+  const change = points[0][1] > 0 ? (p[1] / points[0][1] - 1) * 100 : 0;
+
+  return (
+    <figure className="wc-vc">
+      <figcaption className="wc-vc-read" aria-live="polite">
+        <b>{format(p[1])}</b>
+        <span className={change >= 0 ? "wc-up" : "wc-dn"}>{Math.abs(change).toFixed(1)}%</span>
+        <span className="wc-faint">{at === null ? "today" : dayLabel(isoDay(p[0]))} · vs {dayLabel(isoDay(points[0][0]))}</span>
+      </figcaption>
+      <div className="wc-vc-body">
+        <div
+          ref={boxRef}
+          className="wc-vc-plot"
+          role="img"
+          tabIndex={0}
+          aria-label={`${label}. Use the arrow keys to read each day.`}
+          onPointerMove={(e: PointerEvent) => nearest(e.clientX)}
+          onPointerDown={(e: PointerEvent) => nearest(e.clientX)}
+          onPointerLeave={() => setAt(null)}
+          onKeyDown={onKey}
+          onBlur={() => setAt(null)}
+        >
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={color} stopOpacity="0.28" />
+                <stop offset="1" stopColor={color} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {[0.25, 0.5, 0.75].map((g) => (
+              <line key={g} x1="0" x2={W} y1={g * H} y2={g * H} stroke="var(--line)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+            ))}
+            <path d={area} fill={`url(#${gid})`} />
+            <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {markIdx >= 0 && mark && (
+            <span className="wc-vc-mark" style={{ left: `${fx(points[markIdx][0]) * 100}%`, top: `${fy(points[markIdx][1]) * 100}%` }} title={mark.text} />
+          )}
+          {at !== null && <span className="wc-vc-x" style={{ left: `${fx(p[0]) * 100}%` }} />}
+          <span className="wc-vc-dot" style={{ left: `${fx(p[0]) * 100}%`, top: `${fy(p[1]) * 100}%`, background: color }} />
+          {at !== null && (
+            <span className={`wc-vc-tip ${fx(p[0]) > 0.6 ? "is-left" : ""}`} style={{ left: `${fx(p[0]) * 100}%`, top: `${fy(p[1]) * 100}%` }}>
+              <small>{dayLabel(isoDay(p[0]))}</small>
+              <b>{format(p[1])}</b>
+              {markIdx === shown && mark && <em>{mark.text}</em>}
+            </span>
+          )}
+        </div>
+        <div className="wc-vc-y" aria-hidden="true">
+          {ticks.map((t, i) => <span key={i} style={{ top: `${fy(t) * 100}%` }}>{format(t)}</span>)}
+          <i className="wc-vc-ysize">{ticks.map(format).reduce((x, y) => (y.length > x.length ? y : x), "")}</i>
+        </div>
+      </div>
+      <div className="wc-vc-axis" aria-hidden="true">
+        <span>{dayLabel(isoDay(t0))}</span>
+        <span>{dayLabel(isoDay(points[Math.floor(last / 2)][0]))}</span>
+        <span>Today</span>
+      </div>
     </figure>
   );
 }

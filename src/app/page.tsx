@@ -32,7 +32,7 @@ function HeroPlaceholder() {
       </div>
     </div>
     <div className="wc-overview" aria-label="Loading">
-      <section className="wc-card wc-ov-main wc-skel"><div className="wc-ov-h"><span>Wallet health</span></div><i className="is-big" /><i /><p className="wc-card-s">Loading the check…</p></section>
+      <section className="wc-card wc-ov-value wc-skel"><div className="wc-ov-h"><span>Wallet health</span></div><i className="is-big" /><i /><p className="wc-card-s">Loading the check…</p></section>
       <section className="wc-card wc-ov-list wc-skel" aria-hidden="true"><i style={{ width: "40%" }} /><i className="is-row" /><i className="is-row" /><i className="is-row" /></section>
       <section className="wc-card wc-ov-list wc-skel" aria-hidden="true"><i style={{ width: "40%" }} /><i className="is-row" /><i className="is-row" /><i className="is-row" /></section>
     </div>
@@ -46,7 +46,7 @@ export default function Home() {
       <header className="wc-bar">
         <div className="wc-brand">
           <Logo />
-          Wallet Watchdog
+          <span>Wallet <span className="wc-brand-2">Watchdog</span></span>
         </div>
         <ThemeToggle />
       </header>
