@@ -71,6 +71,16 @@ for (const route of ["wallet", "coin"]) {
   check(`/api/${route} only allows reading (POST is refused)`, post.status === 405, String(post.status));
 }
 
+// The Telegram webhook: only Telegram, which knows the secret, gets in (404 when the bot is off)
+const fakeUpdate = JSON.stringify({ update_id: 1, message: { message_id: 1, chat: { id: 1, type: "private" }, text: "/help" } });
+const hook = (headers) => fetch(`${BASE}/api/telegram`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: fakeUpdate });
+const noSecret = await hook({});
+check("/api/telegram refuses messages without the bot's secret", noSecret.status === 401 || noSecret.status === 404, String(noSecret.status));
+const badSecret = await hook({ "X-Telegram-Bot-Api-Secret-Token": "not-the-secret-not-the-secret-not-the" });
+check("/api/telegram refuses messages with a wrong secret", badSecret.status === 401 || badSecret.status === 404, String(badSecret.status));
+const getHook = await fetch(`${BASE}/api/telegram`);
+check("/api/telegram only accepts POST", getHook.status === 405 || getHook.status === 404, String(getHook.status));
+
 for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok || !r.detail ? "" : `  (got: ${r.detail})`}`);
 const passed = results.filter((r) => r.ok).length;
 console.log(`\n${passed} of ${results.length} checks passed for ${BASE}`);

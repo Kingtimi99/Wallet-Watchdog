@@ -170,9 +170,28 @@ Then open http://localhost:3000. The example wallets work without a key. Live ch
 | `npm run lint` | Checks the code style |
 | `npm run build` | Makes the production build |
 | `npm run snapshot` | Re-saves the example wallets and coins from the live API (needs the app running with a key; pass another address, like `npm run snapshot -- http://localhost:3001`, if it isn't on port 3000) |
+| `npm run bot:secret` / `npm run bot:setup` | Sets up the optional Telegram bot (see [Telegram bot](#telegram-bot)) |
 | `npm run check:security` | Checks a running copy's security headers and API refusals without using any API quota (pass the live address, like `npm run check:security -- https://your-app.vercel.app`) |
 
 **Deploy**: import the repo on Vercel, add `COINGECKO_API_KEY` as an environment variable of type **Secret**, and deploy. Then follow the short [deployment checklist](SECURITY.md#deploying-safely-checklist): one free firewall rule, and one command to confirm the protections are live.
+
+## Telegram bot
+
+Most trading calls on Solana are shared in Telegram groups, so the same checks run there too.
+
+- **In a private chat**, send any coin or wallet address (or a pump.fun or Solscan link) and the bot replies with a verdict: red flags, what you'd really get back if you sold, and a button to the full report.
+- **In a group**, every coin address posted gets a verdict automatically: copycats, honeypots, who controls the coin. Wallets are only checked when someone types `/check <address>`, so nobody's wallet is put on show uninvited. The same coin is checked at most once every 10 minutes per group.
+- Every reply names CoinGecko as the source, gives the time the data was fetched, and says it's not financial advice.
+
+**Set it up** (after deploying the site):
+
+1. In Telegram, message [@BotFather](https://t.me/BotFather), send `/newbot`, and copy the token it gives you into `.env.local` as `TELEGRAM_BOT_TOKEN`.
+2. Run `npm run bot:secret` to add a random `TELEGRAM_WEBHOOK_SECRET` to `.env.local`.
+3. On Vercel, add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` (both as **Secret**) and `PUBLIC_SITE_URL` (your site's address), then redeploy.
+4. Run `npm run bot:setup -- https://your-app.vercel.app`. It connects the bot to the site and sets its commands, without printing the token.
+5. For groups: add the bot, then make it an admin (or send `/setprivacy` to @BotFather and choose **Disable**). Otherwise Telegram only shows it messages that start with `/`, so it can answer `/check` but can't spot coins on its own.
+
+To switch it off: `npm run bot:setup -- --delete`.
 
 ## Project structure
 
@@ -181,6 +200,10 @@ src/
   app/page.tsx               page shell: header, footer, CoinGecko attribution
   app/api/wallet/route.ts    wallet check route: checks the address, limits visitors, builds the report
   app/api/coin/route.ts      coin check route, with the same protections
+  app/api/telegram/route.ts  the Telegram bot: takes messages from Telegram, checks addresses, replies
+  lib/server/checks.ts       runs live checks for the site and the bot: shared memory and limits
+  lib/server/telegram.ts     the only code that talks to Telegram (the bot token stays here)
+  lib/bot.ts                 what the bot says: finds addresses in messages, writes the replies
   lib/server/coingecko.ts    the only code that talks to CoinGecko: key, cache, retries, source tags
   lib/server/buildReport.ts  gathers balances, pools, safety facts and prices (for a wallet or one coin)
   lib/server/guard.ts        request guards: visitor limits and the other-website check
@@ -201,6 +224,7 @@ public/samples/              the example wallets and coins, saved from the live 
 public/.well-known/          security.txt: where to report a security problem
 scripts/snapshot.mjs         re-saves those examples
 scripts/check-security.mjs   checks a running copy's security headers
+scripts/telegram-setup.mjs   connects the Telegram bot to the site
 .github/                     automatic checks on every push, and weekly dependency updates
 next.config.ts               the security headers
 SECURITY.md                  how the app is protected, how to report a problem, deployment checklist
@@ -215,6 +239,7 @@ SECURITY.md                  how the app is protected, how to report a problem, 
 - **Locked-down pages.** Strict security headers block scripts from other sites, stop other sites from showing the page in a frame, and stop the page from sending data anywhere but this app. Other websites can't use its API either.
 - **No accounts and no tracking.** Your recent checks are kept in your browser's local storage, and **Forget** clears them. The server has no database. It only holds recent reports (reused for 2 minutes) and visitor counts (for the rate limit) in memory, and a server restart wipes them.
 - The wallet address you check is sent to CoinGecko to look it up.
+- **The Telegram bot only accepts messages from Telegram** (they carry a secret only Telegram knows), keeps its token on the server, and stores nothing.
 
 How each protection works, how it was tested, and how to report a problem: [SECURITY.md](SECURITY.md).
 

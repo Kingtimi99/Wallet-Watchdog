@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "snapshot": "node scripts/snapshot.mjs",
-    "check:security": "node scripts/check-security.mjs"
+    "check:security": "node scripts/check-security.mjs",
+    "bot:setup": "node scripts/telegram-setup.mjs",
+    "bot:secret": "node scripts/telegram-setup.mjs --new-secret"
   },
   "dependencies": {
     "lucide-react": "^1.87.0",

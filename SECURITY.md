@@ -59,7 +59,7 @@ Anyone can create a Solana token and give it any name, including names built to 
 
 ### The API routes
 
-There are two server routes: `/api/wallet` checks a wallet and `/api/coin` checks one coin. See [`src/app/api/wallet/route.ts`](src/app/api/wallet/route.ts) and [`src/app/api/coin/route.ts`](src/app/api/coin/route.ts), with helpers in [`src/lib/server/guard.ts`](src/lib/server/guard.ts). Both work the same way:
+There are two server routes for the website: `/api/wallet` checks a wallet and `/api/coin` checks one coin (the Telegram bot's route is [below](#the-telegram-bot)). See [`src/app/api/wallet/route.ts`](src/app/api/wallet/route.ts) and [`src/app/api/coin/route.ts`](src/app/api/coin/route.ts), with helpers in [`src/lib/server/guard.ts`](src/lib/server/guard.ts). Both work the same way:
 
 - **It only reads.** It accepts `GET` and nothing else, and the address must match the Solana address format before anything happens.
 - **Other websites can't use it** through their visitors' browsers. Requests that the browser marks as coming from another site get `403`.
@@ -67,6 +67,17 @@ There are two server routes: `/api/wallet` checks a wallet and `/api/coin` check
 - **Visitors can't fake their IP address on Vercel.** Vercel overwrites the `X-Forwarded-For` header to prevent spoofing ([Vercel docs](https://vercel.com/docs/headers/request-headers#x-forwarded-for)). On other hosts, the shared per-minute and per-day limits still apply.
 - **Answers are never cached** (`Cache-Control: no-store`), and "busy" answers say when to try again (`Retry-After`).
 - **Calls to CoinGecko are bounded**: a 9-second timeout, at most 8 at once, one retry, and a fixed number of coins examined per wallet.
+
+### The Telegram bot
+
+The bot is optional: with no `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` set, `/api/telegram` answers `404` and does nothing. See [`src/app/api/telegram/route.ts`](src/app/api/telegram/route.ts) and [`src/lib/server/telegram.ts`](src/lib/server/telegram.ts).
+
+- **Only Telegram gets in.** Telegram sends the webhook secret with every message ([Bot API, setWebhook](https://core.telegram.org/bots/api#setwebhook)). Anything without the right secret gets `401`; the comparison takes the same time whether the guess is close or not. Bodies over 64 KB are refused, and a message Telegram resends is handled once.
+- **The token never leaves the server.** It's part of every Telegram request address, so those addresses and raw network errors are never logged or shown. The setup script doesn't print it either.
+- **Same checks, same limits.** The bot uses the website's checks ([`src/lib/server/checks.ts`](src/lib/server/checks.ts)), so it shares the 2-minute memory and the per-server limits on CoinGecko calls. Each chat also gets its own limit (6 checks a minute in a private chat, 10 in a group), and in a group each coin is checked at most once every 10 minutes.
+- **No wallet on show uninvited.** In groups the bot checks coin addresses automatically, but a wallet only when someone types `/check`. It ignores channels, other bots, and commands meant for other bots.
+- **Pasted secrets get a warning.** A message that looks like a recovery phrase or private key gets a reply telling the sender to delete it. Groups use a stricter test (exactly 12 to 24 short lowercase words, like a real phrase) so ordinary sentences don't trigger it.
+- **Replies are safe to display.** Coin names and symbols come from token creators, so they're escaped before going into a reply, and link previews are off.
 
 ### Your browser's storage
 
@@ -90,7 +101,7 @@ There are two server routes: `/api/wallet` checks a wallet and `/api/coin` check
 ## Deploying safely: checklist
 
 1. **Add the key as a Secret.** On Vercel, open the project's **Environment Variables**, add `COINGECKO_API_KEY` and choose the type **Secret**, so its value can't be read back after saving. Add it to **Production** only, so preview deployments show just the example wallets and can't spend the quota.
-2. **Add one firewall rule.** It's free on every Vercel plan. The app's own limits live in each server's memory, and Vercel can run several servers at once, so add one shared limit in front of them. Open **Firewall**, then **Configure** and **New Rule**. Set: if **Request Path** starts with `/api/`, then **Rate Limit**, fixed window of **60 seconds**, **10 requests**, counted by **IP**, action **Too Many Requests (429)**. Save, then **Review Changes** and **Publish**.
+2. **Add one firewall rule.** It's free on every Vercel plan. The app's own limits live in each server's memory, and Vercel can run several servers at once, so add one shared limit in front of them. Open **Firewall**, then **Configure** and **New Rule**. Set: if **Request Path** starts with `/api/`, then **Rate Limit**, fixed window of **60 seconds**, **10 requests**, counted by **IP**, action **Too Many Requests (429)**. If you run the Telegram bot, add a second condition so the rule skips it: **Request Path** does not equal `/api/telegram` (all of a busy group's messages come from Telegram's own servers, and the bot has its own per-chat limits and secret check). Save, then **Review Changes** and **Publish**.
 3. **Check the live site** after each deploy: `npm run check:security -- https://your-app.vercel.app`. Every line should say PASS.
 4. **Turn on GitHub's security features.** In the repository's **Settings**, open **Advanced Security** and enable **Private vulnerability reporting**, **Dependabot alerts**, **Dependabot security updates**, and **Secret scanning** with **Push protection** (it blocks pushes that contain a key). Code scanning with CodeQL's default setup is a good extra.
 5. **Look at your CoinGecko usage** in the CoinGecko developer dashboard now and then.
@@ -108,6 +119,7 @@ If the key was ever committed, deleting the commit isn't enough, because copies 
 
 - **The limits are per server.** Without the firewall rule, someone could spread requests across several Vercel servers. CoinGecko's own plan limits are the final backstop.
 - **Live checks can be used up.** Someone determined could spend the shared daily allowance of live checks. The example wallets keep working, and the allowance resets after a day.
+- **The bot reads what it's sent.** Messages sent to the bot (and, in groups where it's an admin or privacy mode is off, every message) pass through the server to find addresses. Nothing is stored or logged; only addresses are looked up.
 - **Wallet addresses go to CoinGecko.** Looking up a wallet means sending its public address to CoinGecko.
 - **The app relies on CoinGecko's numbers.** It shows where every number came from and when, so you can check it.
 - **Inline scripts are allowed**, for the reason given above.
