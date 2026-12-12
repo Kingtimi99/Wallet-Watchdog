@@ -2,7 +2,7 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import { browser } from "react-dom";
-import { Check, CircleHelp, Coins, Database, History, Landmark, LoaderCircle, Lock, Search, User } from "lucide-react";
+import { CircleHelp, Coins, History, Landmark, Search, User } from "lucide-react";
 import { analyze } from "@/lib/analyze";
 import { forgetChecks, recentChecks, remember, snapshotOf, type RecentCheck, type Snapshot } from "@/lib/history";
 import { checkAddressInput, looksSecret, SECRET_WARNING, SOLANA_ADDRESS } from "@/lib/input";
@@ -19,7 +19,9 @@ import HealthCard, { STATUS } from "./HealthCard";
 import HoldingsSection from "./Holdings";
 import ResultHeader from "./ResultHeader";
 import RulesSection from "./Rules";
-import { FixesSection, LoadingSteps, MethodSection, MoneySection, ScoreSection } from "./Sections";
+import FinePrint from "./Fine";
+import ScanCard, { showResult } from "./Scan";
+import { FixesSection, MethodSection, MoneySection, ScoreSection } from "./Sections";
 import { SourcesProvider } from "./Src";
 
 type Mode = "personal" | "treasury";
@@ -170,6 +172,7 @@ export default function App() {
     setInputError(null);
     setInput(address);
     setReq({ kind: "live", address });
+    showResult();
   };
   const submit = () => {
     const problem = checkAddressInput(input);
@@ -256,7 +259,6 @@ export default function App() {
             </button>
           </form>
           {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
-          {liveBusy && <LoadingSteps key={req.address} steps={STEPS} />}
           {!treasury && (
             <details className="wc-help">
               <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find my wallet address?</summary>
@@ -292,16 +294,14 @@ export default function App() {
             </div>
           )}
 
-          <div className="wc-trust">
-            <span className="wc-pill"><Lock size={13} aria-hidden="true" />Read-only, no wallet connection</span>
-            <span className="wc-pill"><Check size={13} aria-hidden="true" />No sign-up</span>
-            <span className="wc-pill"><Database size={13} aria-hidden="true" />Every number sourced</span>
-          </div>
+          <FinePrint />
         </div>
 
-        <div className={`wc-hero-r ${busy && a ? "wc-busy" : ""}`} aria-busy={busy}>
-          {a && report ? (
-            a.hasValue ? <HealthCard a={a} /> : (
+        <div className={`wc-hero-r ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
+          {liveBusy ? (
+            <ScanCard key={req.address} what="wallet" address={req.address} steps={STEPS} />
+          ) : a && report ? (
+            a.hasValue ? <HealthCard a={a} fetchedAt={report.fetchedAt} /> : (
               <section className="wc-card wc-card-empty">
                 <h2 className="wc-card-h">{a.headline}</h2>
                 <p className="wc-card-s">{a.summary}</p>
@@ -312,11 +312,12 @@ export default function App() {
                 )}
               </section>
             )
-          ) : (
-            <section className="wc-card wc-card-empty" aria-label="Loading">
-              <LoaderCircle size={22} className="wc-spin" aria-hidden="true" />
-              <p className="wc-card-s">{error ? "Pick an example wallet or paste an address." : "Loading the check…"}</p>
+          ) : error ? (
+            <section className="wc-card wc-card-empty">
+              <p className="wc-card-s">Pick an example wallet or paste an address.</p>
             </section>
+          ) : (
+            <ScanCard what="wallet" address={null} steps={null} />
           )}
         </div>
       </div>

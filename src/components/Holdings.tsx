@@ -240,7 +240,7 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
       </ul>
 
       <div className="wc-table-w">
-        <table className="wc-table">
+        <table className="wc-table wc-hold">
           <thead>
             <tr>
               <th scope="col">Coin</th>
@@ -262,7 +262,7 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
               return (
                 <Fragment key={key}>
                   <tr className={`wc-row-main ${isOpen ? "is-open" : ""}`} onClick={() => setOpen(isOpen ? null : key)}>
-                    <td>
+                    <td className="wc-col-coin">
                       <div className="wc-coin">
                         <span className="wc-sw" style={{ background: colorOf.get(keyOf(r)) ?? OTHER }} aria-hidden="true" />
                         <div className="wc-coin-name">
@@ -279,21 +279,21 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
                         </div>
                       </div>
                     </td>
-                    <td className="num">{usd(r.value)}<small>{pct(r.pct, r.pct < 10 ? 1 : 0)} of wallet</small></td>
-                    <td className="num">
+                    <td className="num" data-l="Value">{usd(r.value)}<small>{pct(r.pct, r.pct < 10 ? 1 : 0)} of wallet</small></td>
+                    <td className="num" data-l="If sold at once">
                       {r.exit.proceedsUsd === null ? <span className="wc-faint">—</span> : usd(r.exit.proceedsUsd)}
                       <small>
                         {r.exit.basis === "cash" ? "already cash" : r.exit.basis === "deep" ? "full value" : r.exit.slidePct !== null ? `${pct(r.exit.slidePct, 1)} slide` : "not checked"}
                       </small>
                     </td>
-                    <td><SellBadge s={r.sell} /></td>
+                    <td data-l="Easy to sell?"><SellBadge s={r.sell} /></td>
                     <td className="wc-col-trend">
                       <div className="wc-trend">
                         <Sparkline closes={closes} label={change === null ? `${r.h.symbol}: no price history` : `${r.h.symbol}: ${signedPct(change)} over ${span}`} />
                         {change !== null && <small>{signedPct(change, 0)}<br /><span className="wc-faint">{span}</span></small>}
                       </div>
                     </td>
-                    <td>
+                    <td className="wc-col-x">
                       <button type="button" className="wc-expand" aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} details for ${r.h.symbol}`}>
                         <ChevronDown size={16} aria-hidden="true" />
                       </button>

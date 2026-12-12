@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import { Check, Coins, Database, Landmark, Lock, Search, User } from "lucide-react";
+import { Coins, Landmark, Search, User } from "lucide-react";
 import App from "@/components/App";
+import FinePrint from "@/components/Fine";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -24,14 +25,12 @@ function HeroPlaceholder() {
           <input disabled placeholder="Paste a Solana wallet address" />
           <button className="wc-cta" type="button" tabIndex={-1}>Check wallet</button>
         </div>
-        <div className="wc-trust">
-          <span className="wc-pill"><Lock size={13} aria-hidden="true" />Read-only, no wallet connection</span>
-          <span className="wc-pill"><Check size={13} aria-hidden="true" />No sign-up</span>
-          <span className="wc-pill"><Database size={13} aria-hidden="true" />Every number sourced</span>
-        </div>
+        <FinePrint />
       </div>
       <div className="wc-hero-r">
-        <section className="wc-card wc-card-empty" aria-label="Loading">
+        <section className="wc-card wc-slip wc-scan" aria-label="Loading">
+          <div className="wc-slip-top"><span>Checking wallet</span></div>
+          <div className="wc-scan-doc" aria-hidden="true"><i className="is-big" /><i style={{ width: "78%" }} /><i style={{ width: "64%" }} /><i style={{ width: "86%" }} /></div>
           <p className="wc-card-s">Loading the check…</p>
         </section>
       </div>
