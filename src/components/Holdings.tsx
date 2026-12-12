@@ -10,6 +10,7 @@ import { coingeckoCoin, geckoTerminalPool, solscanToken } from "@/lib/links";
 import { WSOL, shortAddress } from "@/lib/tokens";
 import type { WalletReport } from "@/lib/types";
 import { PriceChart, Sparkline } from "./charts";
+import Avatar from "./Avatar";
 import Src from "./Src";
 
 // Categorical slots for the biggest four positions; everything else folds into "Other".
@@ -25,7 +26,6 @@ export const SELL: Record<Sellability, { label: string; color: string; Icon: Luc
   unknown: { label: "Not checked", color: "var(--faint)", Icon: CircleHelp },
 };
 
-const keyOf = (r: Row) => (r.group === "token" ? r.h.address : r.group);
 
 export function FlagIcon({ f, size = 13 }: { f: Flag; size?: number }) {
   return f.level === "bad"
@@ -264,7 +264,7 @@ export default function HoldingsSection({ a, report }: { a: Analysis; report: Wa
                   <tr className={`wc-row-main ${isOpen ? "is-open" : ""}`} onClick={() => setOpen(isOpen ? null : key)}>
                     <td className="wc-col-coin">
                       <div className="wc-coin">
-                        <span className="wc-sw" style={{ background: colorOf.get(keyOf(r)) ?? OTHER }} aria-hidden="true" />
+                        <Avatar symbol={r.h.symbol} size={28} />
                         <div className="wc-coin-name">
                           <b>{r.h.symbol}</b>
                           <span>{r.h.name}</span>

@@ -3,23 +3,26 @@
 import { shortAddress } from "@/lib/tokens";
 import { LoadingSteps } from "./Sections";
 
-/** The slip while a check runs: a blank report with a scan line passing over it, and the steps. */
-export default function ScanCard({ what, address, steps }: { what: string; address: string | null; steps: string[] | null }) {
+/** The overview cards while a check runs: placeholders that shimmer, plus the steps. */
+export default function ScanCards({ what, address, steps }: { what: string; address: string | null; steps: string[] | null }) {
   return (
-    <section className="wc-card wc-slip wc-scan" aria-label={`Checking the ${what}`} aria-busy="true">
-      <div className="wc-slip-top">
-        <span>Checking {what}</span>
-        {address && <span className="wc-mono-i">{shortAddress(address)}</span>}
-      </div>
-      <div className="wc-scan-doc" aria-hidden="true">
-        <i className="is-big" />
-        <i style={{ width: "78%" }} />
-        <i style={{ width: "64%" }} />
-        <i style={{ width: "86%" }} />
-        <i style={{ width: "42%" }} />
-      </div>
-      {steps ? <LoadingSteps steps={steps} /> : <p className="wc-card-s">Loading the example…</p>}
-    </section>
+    <>
+      <section className="wc-card wc-ov-main wc-skel" aria-label={`Checking the ${what}`} aria-busy="true">
+        <div className="wc-ov-h">
+          <span>Checking {what}</span>
+          {address && <code className="wc-mono-i">{shortAddress(address)}</code>}
+        </div>
+        <i className="is-big" aria-hidden="true" />
+        <i style={{ width: "100%" }} aria-hidden="true" />
+        {steps ? <LoadingSteps steps={steps} /> : <p className="wc-card-s">Loading the example…</p>}
+      </section>
+      {[0, 1].map((k) => (
+        <section key={k} className="wc-card wc-ov-list wc-skel" aria-hidden="true">
+          <i style={{ width: "40%" }} />
+          {[0, 1, 2, 3].map((j) => <i key={j} className="is-row" />)}
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -27,5 +30,5 @@ export default function ScanCard({ what, address, steps }: { what: string; addre
 export function showResult() {
   if (!window.matchMedia("(max-width: 900px)").matches) return;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  requestAnimationFrame(() => document.querySelector(".wc-hero-r")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }));
+  requestAnimationFrame(() => document.querySelector(".wc-overview")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }));
 }

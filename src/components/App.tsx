@@ -15,12 +15,12 @@ import { shortAddress } from "@/lib/tokens";
 import type { ReportError, WalletReport } from "@/lib/types";
 import AuditPanel from "./Audit";
 import CoinCheck, { readCoinReq } from "./CoinCheck";
-import HealthCard, { STATUS } from "./HealthCard";
+import WalletOverview, { STATUS } from "./HealthCard";
 import HoldingsSection from "./Holdings";
 import ResultHeader from "./ResultHeader";
 import RulesSection from "./Rules";
 import FinePrint from "./Fine";
-import ScanCard, { showResult } from "./Scan";
+import ScanCards, { showResult } from "./Scan";
 import { FixesSection, MethodSection, MoneySection, ScoreSection } from "./Sections";
 import { SourcesProvider } from "./Src";
 
@@ -236,8 +236,8 @@ export default function App() {
 
   return (
     <SourcesProvider sources={report?.sources ?? []}>
-      <div className="wc-hero">
-        <div className="wc-hero-l wc-no-print">
+      <div className="wc-top wc-no-print">
+        <div className="wc-top-l">
           {modeSwitch}
           <h1 className="wc-title">
             {treasury ? "Check a treasury wallet against your policy." : "Is your wallet safe? Find out in seconds."}
@@ -247,6 +247,8 @@ export default function App() {
               ? "Set your limits, test any wallet, and export a dated audit report."
               : "Paste a wallet address. See what it's really worth and what to fix."}
           </p>
+        </div>
+        <div className="wc-top-r">
 
           <form className="wc-field" onSubmit={(e) => { e.preventDefault(); submit(); }}>
             <Search size={16} className="wc-field-i" aria-hidden="true" />
@@ -296,12 +298,13 @@ export default function App() {
 
           <FinePrint />
         </div>
+      </div>
 
-        <div className={`wc-hero-r ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
+      <div className={`wc-overview ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
           {liveBusy ? (
-            <ScanCard key={req.address} what="wallet" address={req.address} steps={STEPS} />
+            <ScanCards key={req.address} what="wallet" address={req.address} steps={STEPS} />
           ) : a && report ? (
-            a.hasValue ? <HealthCard a={a} fetchedAt={report.fetchedAt} /> : (
+            a.hasValue ? <WalletOverview a={a} fetchedAt={report.fetchedAt} /> : (
               <section className="wc-card wc-card-empty">
                 <h2 className="wc-card-h">{a.headline}</h2>
                 <p className="wc-card-s">{a.summary}</p>
@@ -317,9 +320,8 @@ export default function App() {
               <p className="wc-card-s">Pick an example wallet or paste an address.</p>
             </section>
           ) : (
-            <ScanCard what="wallet" address={null} steps={null} />
+            <ScanCards what="wallet" address={null} steps={null} />
           )}
-        </div>
       </div>
 
       {sections && report && a && (

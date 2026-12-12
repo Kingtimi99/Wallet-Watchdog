@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Check, CircleCheck, CircleHelp, CircleX, ExternalLink, Link2, OctagonAlert, RefreshCw,
+  Check, ChevronRight, CircleCheck, CircleHelp, CircleX, ExternalLink, Link2, OctagonAlert, RefreshCw,
   Search, ShieldCheck, TriangleAlert, Zap, type LucideIcon,
 } from "lucide-react";
 import { analyzeCoin, BUY_AMOUNTS, COIN_METHOD, type CheckStatus, type CoinVerdict } from "@/lib/coin";
 import { COIN_SAMPLES, DEFAULT_COIN_SAMPLE_ID, coinSampleById } from "@/lib/coinSamples";
-import { pct, price, stampDate, usd, utcStamp } from "@/lib/format";
+import { plural, pct, price, usd, utcStamp } from "@/lib/format";
 import { checkAddressInput, looksSecret, SECRET_WARNING } from "@/lib/input";
 import { solscanToken } from "@/lib/links";
 import { cleanCoinReport } from "@/lib/text";
@@ -15,10 +15,11 @@ import { shortAddress } from "@/lib/tokens";
 import type { CoinReport, ReportError } from "@/lib/types";
 import { TokenDetail } from "./Holdings";
 import FinePrint from "./Fine";
-import ScanCard, { showResult } from "./Scan";
+import Avatar from "./Avatar";
+import { Chip, type Tone } from "./HealthCard";
+import ScanCards, { showResult } from "./Scan";
 import { MethodSection } from "./Sections";
 import Src, { SourcesProvider } from "./Src";
-import Stamp, { type StampTone } from "./Stamp";
 
 // "Check a coin before you buy it": paste a coin's address and get a plain verdict, a checklist,
 // and what the amount you're thinking of buying would bring back if you sold it again.
@@ -27,11 +28,11 @@ export type CoinReq = { kind: "sample"; id: string } | { kind: "live"; address: 
 
 const STEPS = ["Looking up the coin", "Finding who is buying it", "Running safety checks", "Reading its price history"];
 
-export const VERDICT: Record<CoinVerdict, { label: string; color: string; Icon: LucideIcon; stamp: string; tone: StampTone }> = {
-  scam: { label: "Likely a scam", color: "var(--bad)", Icon: OctagonAlert, stamp: "SCAM", tone: "bad" },
-  risky: { label: "High risk", color: "var(--bad)", Icon: TriangleAlert, stamp: "DANGER", tone: "bad" },
-  caution: { label: "Things to watch", color: "var(--warn)", Icon: TriangleAlert, stamp: "WATCH", tone: "warn" },
-  clear: { label: "No red flags", color: "var(--ok)", Icon: ShieldCheck, stamp: "CLEAR", tone: "ok" },
+export const VERDICT: Record<CoinVerdict, { label: string; color: string; Icon: LucideIcon; tone: Tone }> = {
+  scam: { label: "Likely a scam", color: "var(--bad)", Icon: OctagonAlert, tone: "bad" },
+  risky: { label: "High risk", color: "var(--bad)", Icon: TriangleAlert, tone: "bad" },
+  caution: { label: "Things to watch", color: "var(--warn)", Icon: TriangleAlert, tone: "warn" },
+  clear: { label: "No red flags", color: "var(--ok)", Icon: ShieldCheck, tone: "ok" },
 };
 
 const CHECK: Record<CheckStatus, { label: string; color: string; Icon: LucideIcon }> = {
@@ -148,12 +149,13 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
 
   return (
     <SourcesProvider sources={report?.sources ?? []}>
-      <div className="wc-hero">
-        <div className="wc-hero-l wc-no-print">
+      <div className="wc-top wc-no-print">
+        <div className="wc-top-l">
           {modeSwitch}
           <h1 className="wc-title">Thinking of buying a coin? Check it first.</h1>
           <p className="wc-sub">Paste a coin&apos;s address. See if it&apos;s a fake, if you could sell it, and who controls it.</p>
-
+        </div>
+        <div className="wc-top-r">
           <form className="wc-field" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
             <Search size={16} className="wc-field-i" aria-hidden="true" />
             <input
@@ -180,31 +182,23 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
 
           <FinePrint />
         </div>
+      </div>
 
-        <div className={`wc-hero-r ${busy && c && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
-          {liveBusy ? (
-            <ScanCard key={req.address} what="coin" address={req.address} steps={STEPS} />
-          ) : c && h && v && e && report ? (
-            <section className="wc-card wc-slip" aria-label="Coin check summary">
-              <div className="wc-slip-top">
+      <div className={`wc-overview ${busy && c && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
+        {liveBusy ? (
+          <ScanCards key={req.address} what="coin" address={req.address} steps={STEPS} />
+        ) : c && h && v && e && report ? (
+          <>
+            <section className="wc-card wc-ov-main" aria-label="Coin check summary">
+              <div className="wc-ov-h">
                 <span>Coin check</span>
-                <span>{utcStamp(report.fetchedAt)}</span>
+                <Chip tone={v.tone}>{v.label}</Chip>
               </div>
-              <div className="wc-slip-main">
-                <div className="wc-coinid">
-                  <b className="wc-serif">{h.symbol}</b>
-                  <span>{h.name}</span>
-                  <span className="wc-mono-i wc-faint">{shortAddress(h.address)}</span>
-                </div>
-                <Stamp
-                  key={`${c.verdict}-${report.fetchedAt}`} word={v.stamp} tone={v.tone} top="Wallet Watchdog" bottom={stampDate(report.fetchedAt)}
-                  label={`Verdict: ${v.label}`}
-                />
+              <div className="wc-ov-coin">
+                <Avatar symbol={h.symbol} size={36} />
+                <span className="wc-ov-name"><b>{h.symbol}</b><small>{h.name} · <span className="wc-mono-i">{shortAddress(h.address)}</span></small></span>
               </div>
-              <h2 className="wc-card-h">{c.headline}</h2>
-              <p className="wc-card-s">{c.summary}</p>
-
-              <div className="wc-tear" aria-hidden="true" />
+              <p className="wc-ov-say"><b>{c.headline}.</b> {c.summary}</p>
 
               <div className="wc-cash">
                 <div className="wc-cash-l" id="buy-l">If you bought</div>
@@ -214,36 +208,68 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
                   ))}
                 </div>
                 {e.proceedsUsd !== null ? (
-                  <>
-                    <div className="wc-cash-l">and sold it all at once, you&apos;d get back about <Src ids={e.src} /></div>
-                    <div className="wc-cash-v">
-                      <b>{usd(e.proceedsUsd)}</b>
-                      <span>{e.slidePct !== null && e.slidePct > 0.05 ? `${pct(e.slidePct, 1)} lost to the slide` : "the full amount"}</span>
+                  <dl className="wc-ov-stats">
+                    <div>
+                      <dt>and sold it all at once <Src ids={e.src} /></dt>
+                      <dd>
+                        {usd(e.proceedsUsd)}
+                        {e.slidePct !== null && e.slidePct > 0.05 && <span className="wc-dn">{pct(e.slidePct, 1)}</span>}
+                      </dd>
                     </div>
-                  </>
+                  </dl>
                 ) : (
                   <p className="wc-card-s">{e.note} <Src ids={e.src} /></p>
                 )}
               </div>
+              <p className="wc-ov-when">Checked {utcStamp(report.fetchedAt)}</p>
+            </section>
 
-              <ul className="wc-flags">
-                {c.bad.length === 0 ? (
-                  <li><Check size={15} color="var(--ok)" aria-hidden="true" /> No red flags</li>
-                ) : (
-                  c.bad.slice(0, 3).map((f) => (
-                    <li key={f.id}><TriangleAlert size={15} color="var(--bad)" aria-hidden="true" /><span>{f.title}</span></li>
-                  ))
-                )}
-              </ul>
+            <section className="wc-card wc-ov-list" aria-labelledby="ov-checks">
+              <div className="wc-ov-h">
+                <h2 id="ov-checks"><TriangleAlert size={16} aria-hidden="true" color="var(--bad)" /> Checks to look at</h2>
+                <a href="#checks-h" className="wc-more-link">All checks <ChevronRight size={14} aria-hidden="true" /></a>
+              </div>
+              {c.checks.filter((k) => k.status !== "pass").length === 0 ? (
+                <p className="wc-ov-empty"><CircleCheck size={16} color="var(--ok)" aria-hidden="true" /> Every check passed.</p>
+              ) : (
+                <ul className="wc-ov-rows">
+                  {c.checks.filter((k) => k.status !== "pass").slice(0, 5).map((k) => {
+                    const m = CHECK[k.status];
+                    return (
+                      <li key={k.id}>
+                        <m.Icon size={18} color={m.color} aria-hidden="true" />
+                        <span className="wc-ov-name"><b>{k.label}</b><small>{m.label}{k.value && k.value !== m.label ? `: ${k.value}` : ""}</small></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </section>
-          ) : error ? (
-            <section className="wc-card wc-card-empty">
-              <p className="wc-card-s">Pick an example coin or paste an address.</p>
+
+            <section className="wc-card wc-ov-list" aria-labelledby="ov-facts">
+              <div className="wc-ov-h">
+                <h2 id="ov-facts">Key facts <Src ids={[h.src, h.safety?.src, h.market?.src]} /></h2>
+                <a href="#coin-h" className="wc-more-link">More <ChevronRight size={14} aria-hidden="true" /></a>
+              </div>
+              <dl className="wc-kv wc-ov-kv">
+                <dt>Price</dt><dd>{price(report.priceUsd)}</dd>
+                {report.marketCapUsd !== null
+                  ? <><dt>Market value</dt><dd>{usd(report.marketCapUsd, { compact: true })}</dd></>
+                  : report.fdvUsd !== null && <><dt>All coins together</dt><dd>{usd(report.fdvUsd, { compact: true })}</dd></>}
+                <dt>Traded in 24h</dt><dd>{report.volume24hUsd !== null ? usd(report.volume24hUsd, { compact: true }) : "Not known"}</dd>
+                {h.safety?.holders != null && <><dt>Holders</dt><dd>{h.safety.holders.toLocaleString("en-US")}</dd></>}
+                {h.safety?.top10Pct != null && <><dt>Top 10 wallets hold</dt><dd>{pct(h.safety.top10Pct, 1)}</dd></>}
+                {c.row.ageDays !== null && <><dt>Age</dt><dd>{plural(c.row.ageDays, "day")}</dd></>}
+              </dl>
             </section>
-          ) : (
-            <ScanCard what="coin" address={null} steps={null} />
-          )}
-        </div>
+          </>
+        ) : error ? (
+          <section className="wc-card wc-card-empty">
+            <p className="wc-card-s">Pick an example coin or paste an address.</p>
+          </section>
+        ) : (
+          <ScanCards what="coin" address={null} steps={null} />
+        )}
       </div>
 
       {c && report && h && (
