@@ -15,6 +15,8 @@ import { shortAddress } from "@/lib/tokens";
 import type { ReportError, WalletReport } from "@/lib/types";
 import AuditPanel from "./Audit";
 import CoinCheck, { readCoinReq } from "./CoinCheck";
+import DetailTabs, { type DetailTab } from "./DetailTabs";
+import Hero from "./Hero";
 import WalletOverview, { STATUS } from "./HealthCard";
 import HoldingsSection from "./Holdings";
 import ResultHeader from "./ResultHeader";
@@ -135,7 +137,7 @@ export default function App() {
     const ps = policies[mode];
     if (ps.presetId !== DEFAULT_PRESET[mode] || ps.policy.monthlySpend > 0) q.set("policy", encodePolicy(ps.policy) || "none");
     const next = q.toString() ? `${window.location.pathname}?${q}` : window.location.pathname;
-    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next + window.location.hash);
   }, [req, mode, policies, screen]);
 
   // Printing opens the collapsed evidence so the paper copy shows it.
@@ -221,9 +223,20 @@ export default function App() {
     holdings: <HoldingsSection key="holdings" a={a} report={report} />,
     method: <MethodSection key="method" report={report} />,
   } : null;
+  const failCount = results.filter((r) => r.status === "fail").length;
+  const tabFor = {
+    fixes: { id: "fixes", label: "What to fix", badge: fixes.length || null, anchors: ["fix-h"] },
+    rules: { id: "rules", label: treasury ? "Policy check" : "Your rules", badge: results.length ? (failCount ? `${failCount} fail` : "all pass") : null, tone: failCount ? "bad" : "ok", anchors: ["rules-h", "spend"] },
+    audit: { id: "audit", label: "Audit report", anchors: ["audit-h"] },
+    money: { id: "money", label: "Real value", anchors: ["money-h"] },
+    holdings: { id: "holdings", label: "Coins", badge: a?.rows.length ?? null, anchors: ["hold-h", "bait-h"] },
+    score: { id: "score", label: "Why this score", anchors: ["score-h"] },
+    method: { id: "method", label: "How it works", anchors: ["method-h", "sources"] },
+  } as const;
   const order: (keyof NonNullable<typeof sections>)[] = treasury
-    ? ["rules", "audit", "fixes", "money", "score", "holdings", "method"]
-    : ["money", "score", "fixes", "rules", "holdings", "method"];
+    ? ["rules", "audit", "fixes", "money", "holdings", "score", "method"]
+    : ["fixes", "money", "holdings", "rules", "score", "method"];
+  const tabs: DetailTab[] = sections ? order.map((k) => ({ ...tabFor[k], node: sections[k] })) : [];
 
   const modeSwitch = (
     <div className="wc-seg" role="group" aria-label="What do you want to check?">
@@ -236,69 +249,16 @@ export default function App() {
 
   return (
     <SourcesProvider sources={report?.sources ?? []}>
-      <div className="wc-top wc-no-print">
-        <div className="wc-top-l">
-          {modeSwitch}
-          <h1 className="wc-title">
-            {treasury ? "Check a treasury wallet against your policy." : "Is your wallet safe? Find out in seconds."}
-          </h1>
-          <p className="wc-sub">
-            {treasury
-              ? "Set your limits, test any wallet, and export a dated audit report."
-              : "Paste a wallet address. See what it's really worth and what to fix."}
-          </p>
-        </div>
-        <div className="wc-top-r">
-
-          <form className="wc-field" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-            <Search size={16} className="wc-field-i" aria-hidden="true" />
-            <input
-              value={input} onChange={(e) => onType(e.target.value)} placeholder="Paste a Solana wallet address"
-              aria-label="Solana wallet address" spellCheck={false} autoComplete="off" autoCapitalize="off"
-            />
-            <button className="wc-cta" type="submit" disabled={liveBusy}>
-              {liveBusy ? "Checking…" : "Check wallet"}
-            </button>
-          </form>
-          {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
-          {!treasury && (
-            <details className="wc-help">
-              <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find my wallet address?</summary>
-              <p>
-                In your wallet app (like Phantom), tap <b>Receive</b> and copy your Solana address. Coins on an exchange like
-                Coinbase aren&apos;t in a wallet of your own.
-              </p>
-              <p>Sharing your address is safe. Never share your recovery phrase, here or anywhere.</p>
-            </details>
-          )}
-
-          <div className="wc-chips">
-            <span>Try a real wallet:</span>
-            {SAMPLES.map((s) => (
-              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-
-          {recent.length > 0 && (
-            <div className="wc-chips wc-recent">
-              <span><History size={13} aria-hidden="true" /> Your recent checks:</span>
-              {recent.map((r) => {
-                const st = STATUS[r.status];
-                return (
-                  <button key={r.address} type="button" className="wc-ch" onClick={() => runLive(r.address)} aria-label={`Check ${r.address} again (last score ${r.score})`}>
-                    <st.Icon size={13} color={st.color} aria-hidden="true" /> {shortAddress(r.address)} · {r.score}
-                  </button>
-                );
-              })}
-              <button type="button" className="wc-link" onClick={() => { forgetChecks(); setRecent([]); }}>Forget</button>
-            </div>
-          )}
-
-          <FinePrint />
-        </div>
-      </div>
+      <Hero modeSwitch={modeSwitch}>
+        <h1 className="wc-title">
+          {treasury ? "Check a treasury wallet against your policy." : "Is your wallet safe? Find out in seconds."}
+        </h1>
+        <p className="wc-sub">
+          {treasury
+            ? "Set your limits, test any wallet, and export a dated audit report."
+            : "Paste a wallet address. See what it's really worth and what to fix."}
+        </p>
+      </Hero>
 
       <div className={`wc-overview ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
           {liveBusy ? (
@@ -324,6 +284,55 @@ export default function App() {
           )}
       </div>
 
+      <section className="wc-finder wc-no-print" aria-label="Check a wallet">
+        <form className="wc-field" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <Search size={18} className="wc-field-i" aria-hidden="true" />
+          <input
+            value={input} onChange={(e) => onType(e.target.value)} placeholder="Paste a Solana wallet address"
+            aria-label="Solana wallet address" spellCheck={false} autoComplete="off" autoCapitalize="off"
+          />
+          <button className="wc-cta" type="submit" disabled={liveBusy}>
+            {liveBusy ? "Checking…" : "Check wallet"}
+          </button>
+        </form>
+        {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
+        <div className="wc-finder-row">
+          <div className="wc-chips">
+            <span>Try a real wallet:</span>
+            {SAMPLES.map((s) => (
+              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          {!treasury && (
+            <details className="wc-help">
+              <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find my wallet address?</summary>
+              <p>
+                In your wallet app (like Phantom), tap <b>Receive</b> and copy your Solana address. Coins on an exchange like
+                Coinbase aren&apos;t in a wallet of your own.
+              </p>
+              <p>Sharing your address is safe. Never share your recovery phrase, here or anywhere.</p>
+            </details>
+          )}
+        </div>
+        {recent.length > 0 && (
+          <div className="wc-chips wc-recent">
+            <span><History size={13} aria-hidden="true" /> Your recent checks:</span>
+            {recent.map((r) => {
+              const st = STATUS[r.status];
+              return (
+                <button key={r.address} type="button" className="wc-ch" onClick={() => runLive(r.address)} aria-label={`Check ${r.address} again (last score ${r.score})`}>
+                  <st.Icon size={13} color={st.color} aria-hidden="true" /> {shortAddress(r.address)} · {r.score}
+                </button>
+              );
+            })}
+            <button type="button" className="wc-link" onClick={() => { forgetChecks(); setRecent([]); }}>Forget</button>
+          </div>
+        )}
+        <FinePrint />
+      </section>
+
       {sections && report && a && (
         <div className={busy ? "wc-busy" : ""}>
           <ResultHeader
@@ -332,7 +341,7 @@ export default function App() {
             onGoLive={() => sampleAddress && runLive(sampleAddress)}
             canGoLive={!!sampleAddress}
           />
-          {order.map((k) => sections[k])}
+          <DetailTabs key={mode} tabs={tabs} label="Details" />
         </div>
       )}
     </SourcesProvider>

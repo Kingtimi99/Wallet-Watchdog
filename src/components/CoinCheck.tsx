@@ -15,7 +15,9 @@ import { shortAddress } from "@/lib/tokens";
 import type { CoinReport, ReportError } from "@/lib/types";
 import { ValueChart } from "./charts";
 import { TokenDetail } from "./Holdings";
+import DetailTabs from "./DetailTabs";
 import FinePrint from "./Fine";
+import Hero from "./Hero";
 import Avatar from "./Avatar";
 import { Chip, type Tone } from "./HealthCard";
 import ScanCards, { showResult } from "./Scan";
@@ -96,7 +98,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
     if (req.kind === "live") q.set("address", req.address);
     else if (req.id !== DEFAULT_COIN_SAMPLE_ID) q.set("sample", req.id);
     const next = `${window.location.pathname}?${q}`;
-    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next + window.location.hash);
   }, [req]);
 
   const busy = loaded?.req !== req && failed?.req !== req;
@@ -154,40 +156,10 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
 
   return (
     <SourcesProvider sources={report?.sources ?? []}>
-      <div className="wc-top wc-no-print">
-        <div className="wc-top-l">
-          {modeSwitch}
-          <h1 className="wc-title">Thinking of buying a coin? Check it first.</h1>
-          <p className="wc-sub">Paste a coin&apos;s address. See if it&apos;s a fake, if you could sell it, and who controls it.</p>
-        </div>
-        <div className="wc-top-r">
-          <form className="wc-field" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
-            <Search size={16} className="wc-field-i" aria-hidden="true" />
-            <input
-              value={input} onChange={(ev) => onType(ev.target.value)} placeholder="Paste a Solana coin address"
-              aria-label="Solana coin address" spellCheck={false} autoComplete="off" autoCapitalize="off"
-            />
-            <button className="wc-cta" type="submit" disabled={liveBusy}>{liveBusy ? "Checking…" : "Check coin"}</button>
-          </form>
-          {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
-          <details className="wc-help">
-            <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find a coin&apos;s address?</summary>
-            <p>Copy it from the coin&apos;s page on CoinGecko or Solscan, or from your swap app.</p>
-            <p>Don&apos;t go by the name: copycats use famous ones. Only the address identifies the real coin.</p>
-          </details>
-
-          <div className="wc-chips">
-            <span>Try a real coin:</span>
-            {COIN_SAMPLES.map((s) => (
-              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-
-          <FinePrint />
-        </div>
-      </div>
+      <Hero modeSwitch={modeSwitch}>
+        <h1 className="wc-title">Thinking of buying a coin? Check it first.</h1>
+        <p className="wc-sub">Paste a coin&apos;s address. See if it&apos;s a fake, if you could sell it, and who controls it.</p>
+      </Hero>
 
       <div className={`wc-overview ${busy && c && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
         {liveBusy ? (
@@ -313,6 +285,34 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
         )}
       </div>
 
+      <section className="wc-finder wc-no-print" aria-label="Check a coin">
+        <form className="wc-field" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
+          <Search size={16} className="wc-field-i" aria-hidden="true" />
+          <input
+            value={input} onChange={(ev) => onType(ev.target.value)} placeholder="Paste a Solana coin address"
+            aria-label="Solana coin address" spellCheck={false} autoComplete="off" autoCapitalize="off"
+          />
+          <button className="wc-cta" type="submit" disabled={liveBusy}>{liveBusy ? "Checking…" : "Check coin"}</button>
+        </form>
+        {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
+        <div className="wc-finder-row">
+          <div className="wc-chips">
+            <span>Try a real coin:</span>
+            {COIN_SAMPLES.map((s) => (
+              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <details className="wc-help">
+            <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find a coin&apos;s address?</summary>
+            <p>Copy it from the coin&apos;s page on CoinGecko or Solscan, or from your swap app.</p>
+            <p>Don&apos;t go by the name: copycats use famous ones. Only the address identifies the real coin.</p>
+          </details>
+        </div>
+        <FinePrint />
+      </section>
+
       {c && report && h && (
         <div className={busy ? "wc-busy" : ""}>
           <section className="wc-head" aria-label="About this check">
@@ -348,6 +348,14 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
             {report.notes.length > 0 && <ul className="wc-notes">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
           </section>
 
+          <DetailTabs
+            key={report.address}
+            label="Details"
+            tabs={[
+              {
+                id: "checks", label: "Checklist", badge: issues.length || "all clear", tone: tally.fail ? "bad" : issues.length ? null : "ok",
+                anchors: ["checks-h"],
+                node: (
           <section className="wc-section" aria-labelledby="checks-h">
             <h2 id="checks-h" className="wc-h2">The checklist</h2>
             <p className="wc-lead">&ldquo;Not known&rdquo; means the data wasn&apos;t there. We never guess.</p>
@@ -364,7 +372,11 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
               })}
             </ul>
           </section>
-
+                ),
+              },
+              {
+                id: "detail", label: `${h.symbol} in detail`, anchors: ["coin-h"],
+                node: (
           <section className="wc-section" aria-labelledby="coin-h">
             <h2 id="coin-h" className="wc-h2">{h.symbol} in detail</h2>
             <p className="wc-lead">
@@ -377,8 +389,11 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
             </p>
             <TokenDetail r={c.row} report={report} />
           </section>
-
-          <MethodSection report={report} steps={COIN_METHOD} what="coin" />
+                ),
+              },
+              { id: "method", label: "How it works", anchors: ["method-h", "sources"], node: <MethodSection report={report} steps={COIN_METHOD} what="coin" /> },
+            ]}
+          />
         </div>
       )}
     </SourcesProvider>
