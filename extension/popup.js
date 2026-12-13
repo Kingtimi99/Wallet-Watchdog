@@ -1,30 +1,88 @@
 import { getSite } from "./config.js";
 import { detect, isAddress, looksSecret, reportUrl } from "./detect.js";
+import { summaryUrl, view } from "./verdict.js";
 
 const $ = (id) => document.getElementById(id);
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-6)}`;
+const SECTIONS = ["found", "none", "busy", "result", "oops", "paste"];
+let pageFound = null; // the coin or wallet on the tab you are on, kept in view while it is checked
+const show = (...ids) => {
+  if (pageFound && current === pageFound && !ids.includes("paste")) ids.push("found");
+  SECTIONS.forEach((id) => ($(id).hidden = !ids.includes(id)));
+};
 
-async function open(found) {
-  const url = reportUrl(await getSite(), found);
-  await chrome.tabs.create({ url });
+async function openSite(found) {
+  const site = await getSite();
+  await chrome.tabs.create({ url: found ? reportUrl(site, found) : `${site}/` });
   window.close();
+}
+
+// Only text is ever put on the page (textContent), never HTML from the answer.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+let current = null; // the address being shown, for "Open the full report"
+let run = 0; // so a slow earlier answer can't replace a newer one
+
+async function check(found) {
+  current = found;
+  const mine = ++run;
+  $("busy-text").textContent = `Checking ${found.kind === "wallet" ? "wallet" : "coin"} ${short(found.address)}…`;
+  show("busy");
+  let v = null;
+  let error = "";
+  try {
+    const res = await fetch(summaryUrl(await getSite(), found), { credentials: "omit", signal: AbortSignal.timeout(35_000) });
+    const body = await res.json().catch(() => null);
+    v = res.ok ? view(body) : null;
+    if (!v) error = typeof body?.error === "string" ? body.error.slice(0, 200) : "The check didn't work this time.";
+  } catch {
+    error = "Couldn't reach Wallet Watchdog. Check your connection and try again.";
+  }
+  if (mine !== run) return;
+  if (!v) {
+    $("oops-text").textContent = error;
+    show("oops", "paste");
+    return;
+  }
+  $("r-pill").textContent = v.title;
+  $("r-pill").className = `pill ${v.tone}`;
+  $("r-sub").textContent = v.sub;
+  $("r-text").textContent = v.text;
+  $("r-lines").replaceChildren(...v.lines.map((l) => el("li", l.tone, l.text)));
+  $("r-figure").textContent = v.figure;
+  $("r-price").textContent = v.price;
+  $("r-stamp").textContent = `${v.stamp} · sources`;
+  $("r-sources").replaceChildren(
+    ...v.sources.map((s) => {
+      const li = el("li", null, `${s.label}: `);
+      li.append(el("code", null, s.endpoint), ` (${s.at})`);
+      return li;
+    })
+  );
+  $("r-open").textContent = found.kind === "wallet" ? "Open the full report" : "Open the full check";
+  show("result");
+  $("r-open").focus();
 }
 
 // The address of the tab you're on. Chrome only shares it because you clicked the button (activeTab).
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
 const found = tab?.url ? detect(tab.url) : null;
+pageFound = found;
 
 if (found) {
-  $("found").hidden = false;
   $("found-where").textContent = `Found on ${found.site}`;
   $("found-kind").textContent = found.kind === "wallet" ? "Wallet" : "Coin";
   $("found-addr").textContent = short(found.address);
   $("found-addr").title = found.address;
-  $("found-go").textContent = found.kind === "wallet" ? "Check this wallet" : "Check this coin";
-  $("found-go").addEventListener("click", () => open(found));
-  $("found-go").focus();
+  // You clicked the button on a coin or wallet page, so check it straight away.
+  check(found);
 } else {
-  $("none").hidden = false;
+  show("none", "paste");
   $("addr").focus();
 }
 
@@ -49,9 +107,19 @@ $("paste").addEventListener("submit", (e) => {
   const kind = e.submitter?.value === "wallet" ? "wallet" : "coin";
   // A pasted link works too.
   const fromLink = /^https:\/\//.test(text) ? detect(text) : null;
-  if (fromLink) return open(fromLink);
+  if (fromLink) return check(fromLink);
   if (!isAddress(text)) return say("That isn't a Solana address. It should be 32 to 44 letters and numbers.");
-  open({ address: text, kind });
+  say("");
+  check({ address: text, kind });
+});
+
+$("r-open").addEventListener("click", () => openSite(current));
+$("oops-open").addEventListener("click", () => openSite(current));
+$("r-again").addEventListener("click", () => {
+  run++;
+  $("addr").value = "";
+  show("paste");
+  $("addr").focus();
 });
 
 $("settings").addEventListener("click", (e) => {

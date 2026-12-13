@@ -197,7 +197,7 @@ To switch it off: `npm run bot:setup -- --delete`.
 
 For Chrome, Brave and Edge. It checks a coin or wallet from wherever you're looking at it.
 
-- **Toolbar button:** on a coin or wallet page on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, click the Wallet Watchdog button and then **Check this coin**. The full check opens on the site. You can also paste an address or link.
+- **Toolbar button:** on a coin or wallet page on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, click the Wallet Watchdog button. The popup checks it straight away and shows the verdict: scam warnings, what you'd get back if you sold, the price, and the CoinGecko sources with their times. **Open the full check** takes you to the site for every detail. You can also paste an address or link.
 - **Right-click:** highlight a contract address anywhere (a post on X, a Telegram Web chat), right-click and choose **Check with Wallet Watchdog**. It also works on links and on the page itself.
 - **Minimal permissions:** `activeTab`, `contextMenus` and `storage`. It reads nothing until you click it, and then only the address of the tab you're on, never the page. It can't see other tabs or your browsing. A pasted recovery phrase is cleared at once.
 - DexScreener and GeckoTerminal links point to a trading pool rather than the coin. The site looks up the pool's coin through CoinGecko and says so in the report.
@@ -216,6 +216,7 @@ src/
   app/page.tsx               page shell: header, footer, CoinGecko attribution
   app/api/wallet/route.ts    wallet check route: checks the address, limits visitors, builds the report
   app/api/coin/route.ts      coin check route, with the same protections
+  app/api/summary/route.ts   the short verdict the browser extension shows in its popup
   app/api/telegram/route.ts  the Telegram bot: takes messages from Telegram, checks addresses, replies
   lib/server/checks.ts       runs live checks for the site and the bot: shared memory and limits
   lib/server/telegram.ts     the only code that talks to Telegram (the bot token stays here)
@@ -251,7 +252,7 @@ SECURITY.md                  how the app is protected, how to report a problem, 
 
 - **Read-only.** It never connects to a wallet, never asks for a seed phrase and can't move funds.
 - **Pasted secrets go nowhere.** Text that looks like a recovery phrase or private key is cleared in the browser as soon as it's pasted, before anything could be sent.
-- **The API key stays on the server.** The browser only talks to this app (its `/api/wallet` and `/api/coin` routes and the saved examples), never to CoinGecko directly.
+- **The API key stays on the server.** The browser only talks to this app (its `/api/wallet`, `/api/coin` and `/api/summary` routes and the saved examples), never to CoinGecko directly.
 - **Fake coins can't fool the screen.** Hidden characters are stripped from token names, and copycat checks see through look-alike letters, so a "USDC" spelled with a Cyrillic letter is still flagged as a fake.
 - **Locked-down pages.** Strict security headers block scripts from other sites, stop other sites from showing the page in a frame, and stop the page from sending data anywhere but this app. Other websites can't use its API either.
 - **No accounts and no tracking.** Your recent checks are kept in your browser's local storage, and **Forget** clears them. The server has no database. It only holds recent reports (reused for 2 minutes) and visitor counts (for the rate limit) in memory, and a server restart wipes them.

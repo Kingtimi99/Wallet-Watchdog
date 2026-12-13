@@ -44,3 +44,14 @@ export function createLimiter({ limit, windowMs, maxKeys = 10_000 }: { limit: nu
     },
   };
 }
+
+/**
+ * The origin of a browser extension page (Chrome, Edge, Brave, Firefox), or null. Only the
+ * quick-verdict route answers these: an extension is something the person chose to install,
+ * unlike a website they happen to visit. Anyone can fake this header outside a browser, so the
+ * usual per-visitor and global limits still apply.
+ */
+export function extensionOrigin(headers: Headers): string | null {
+  const origin = headers.get("origin");
+  return origin && /^(chrome-extension|moz-extension):\/\/[A-Za-z0-9-]{8,64}$/.test(origin) ? origin : null;
+}

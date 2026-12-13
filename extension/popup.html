@@ -20,7 +20,30 @@
       <p class="eyebrow"><span class="dot"></span><span id="found-where"></span></p>
       <p class="kind" id="found-kind"></p>
       <code class="addr" id="found-addr"></code>
-      <button id="found-go" class="go" type="button"></button>
+    </section>
+
+    <section id="busy" class="busy" hidden aria-live="polite">
+      <span class="spin" aria-hidden="true"></span>
+      <span id="busy-text">Checking…</span>
+    </section>
+
+    <section id="result" class="result" hidden aria-live="polite">
+      <p class="verdict"><span id="r-pill" class="pill"></span><span id="r-sub" class="sub"></span></p>
+      <p id="r-text" class="text"></p>
+      <ul id="r-lines" class="lines"></ul>
+      <p id="r-figure" class="figure"></p>
+      <p id="r-price" class="price"></p>
+      <details class="src">
+        <summary id="r-stamp"></summary>
+        <ul id="r-sources"></ul>
+      </details>
+      <button id="r-open" class="go" type="button">Open the full report</button>
+      <button id="r-again" class="link" type="button">Check another address</button>
+    </section>
+
+    <section id="oops" class="oops" hidden role="alert">
+      <p id="oops-text" class="lead"></p>
+      <button id="oops-open" class="go" type="button">Try it on the website</button>
     </section>
 
     <section id="none" class="none" hidden>
