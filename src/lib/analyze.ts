@@ -535,6 +535,18 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
   const knownHaircutPct = knownUsd > 0 ? (Math.max(0, knownUsd - sum(all.filter((r) => r.exit.basis !== "unknown").map((r) => r.exit.proceedsUsd ?? 0))) / knownUsd) * 100 : 0;
   const unknownShare = (unknownExitUsd / screenUsd) * 100;
   const redFlagged = rows.filter((r) => r.flags.some((f) => f.level === "bad")).map((r) => r.h.symbol);
+  // Small coins (outside CoinGecko's top 500) tend to fall together, so for "Not all in one coin"
+  // they count as one group: five meme coins aren't really spread out.
+  const small = rows.filter((r) => r.group === "token" && !r.established);
+  const smallPct = (sum(small.map((r) => r.value)) / screenUsd) * 100;
+  const top = small.length >= 2 && smallPct > (biggest?.pct ?? 0)
+    ? { label: `small coins (${small.length})`, pct: smallPct, small: true }
+    : biggest ? { label: biggest.label, pct: biggest.pct, small: false } : null;
+  // Warnings short of a red flag (a few wallets own most of it, a big creator stake, low trust score) count half.
+  const WATCH_IDS = new Set(["whales", "dev", "low-trust"]);
+  const watchRows = rows.filter((r) => !r.flags.some((f) => f.level === "bad") && r.flags.some((f) => WATCH_IDS.has(f.id)));
+  const watchPct = (sum(watchRows.map((r) => r.value)) / screenUsd) * 100;
+  const safetyHit = riskyPct + watchPct / 2;
   const parts: ScorePart[] = [
     {
       id: "cashout", label: "Easy to cash out", max: 30,
@@ -546,8 +558,10 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
     },
     {
       id: "spread", label: "Not all in one coin", max: 20,
-      points: 20 * clamp01((90 - (biggest?.pct ?? 0)) / 60),
-      why: biggest ? `${biggest.label} is ${pct(biggest.pct)} of the wallet.` : "All in dollar coins.",
+      points: 20 * clamp01((90 - (top?.pct ?? 0)) / 60),
+      why: !top ? "All in dollar coins."
+        : top.small ? `${pct(top.pct)} is in small coins (${nameList(small.map((r) => r.h.symbol))}). They tend to fall together.`
+        : `${top.label} is ${pct(top.pct)} of the wallet.`,
       src: [balancesSrc],
     },
     {
@@ -558,10 +572,11 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
     },
     {
       id: "safety", label: "No red-flag coins", max: 30,
-      points: 30 * clamp01(1 - riskyPct / 40),
-      why: riskyUsd > 0
-        ? `${pct(riskyPct)} in red-flag coins: ${nameList(redFlagged)}.`
-        : "No red flags in the coins we checked.",
+      points: 30 * clamp01(1 - safetyHit / 40),
+      why: [
+        riskyUsd > 0 ? `${pct(riskyPct)} in red-flag coins: ${nameList(redFlagged)}.` : "No red flags in the coins we checked.",
+        watchPct >= 1 ? `${pct(watchPct)} in coins with warnings (${nameList(watchRows.map((r) => r.h.symbol))}): a few wallets or the creator own a lot, or the trust score is low.` : "",
+      ].filter(Boolean).join(" "),
       src: [...new Set(rows.flatMap((r) => (r.h.safety ? [r.h.safety.src] : [])))],
     },
     {
@@ -581,12 +596,12 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
       ? "Nothing serious stands out."
       : weakest.id === "cashout"
         ? `Selling it all today would likely get ${money(cashOutUsd)}, not ${money(screenUsd)}.`
-        : weakest.id === "spread" && biggest
-          ? `${pct(biggest.pct)} of the money rides on ${biggest.label}.`
+        : weakest.id === "spread" && top
+          ? `${pct(top.pct)} of the money rides on ${top.label}.`
           : weakest.id === "cushion"
             ? "Little or nothing in steady dollar coins to fall back on."
             : weakest.id === "safety"
-              ? `${pct(riskyPct)} is in coins with red flags.`
+              ? riskyPct >= 1 ? `${pct(riskyPct)} is in coins with red flags.` : `${pct(watchPct)} is in coins with warnings.`
               : "Mostly small things to tidy up.";
   // A healthy wallet can still have one weak spot: label it, so the reassurance and the warning don't clash.
   const shownSummary = status === "healthy" && lost >= weakest.max * 0.2

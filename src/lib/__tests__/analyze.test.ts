@@ -115,3 +115,27 @@ describe("bad-day replay", () => {
     expect(replayWorstDay([], 0, report([]))).toBeNull();
   });
 });
+
+describe("health score on a small meme-coin wallet", () => {
+  // City's live case (14 Dec): five small meme coins plus a little SOL scored 85, "Healthy".
+  const memes = ["PUNCH", "CATE", "ACT", "TRIPLET", "NEET"].map((s, i) =>
+    token(s, 4, 1_000_000, i === 2 ? { safety: safety({ top10Pct: 82 }) } : {}));
+  const a = analyze(report([...memes, sol(2.51)]));
+  const part = (id: string) => a.parts.find((p) => p.id === id)!;
+
+  it("counts small coins as one group for 'Not all in one coin'", () => {
+    expect(part("spread").points).toBeLessThan(1);
+    expect(part("spread").why).toMatch(/small coins/);
+  });
+  it("takes points off when a few wallets own most of a coin", () => {
+    expect(part("safety").points).toBeLessThan(30);
+    expect(part("safety").why).toMatch(/warnings \(ACT\)/);
+  });
+  it("is no longer called healthy", () => {
+    expect(a.status).not.toBe("healthy");
+  });
+  it("still treats one established coin as one coin", () => {
+    const b = analyze(report([token("JUP", 50, 10_000_000, { market: { rank: 60, volume24hUsd: 1e8, src: "markets-1" } }), stable(50)]));
+    expect(b.parts.find((p) => p.id === "spread")!.why).toMatch(/^JUP is 50%/);
+  });
+});

@@ -80,3 +80,27 @@ describe("coin check", () => {
     expect(r.coin.exit?.pools[0].name).toBe("X / SOL");
   });
 });
+
+describe("coin verdict on brand-new coins", () => {
+  const fresh = (extra: Partial<Holding> = {}) => coin("NEW", 25_000, {
+    exit: { pools: [pool(25_000)], poolsSeen: 1, skippedPools: 0, unreadPools: 0, oldestPoolAt: "2026-12-09T06:00:00Z", src: ["pools-1"] },
+    ...extra,
+  });
+  it("calls a coin under 2 days old with no honeypot answer high risk", () => {
+    const r = analyzeCoin(coinReport(fresh()), 100);
+    expect(status(r, "young")).toBe("fail");
+    expect(r.verdict).toBe("risky");
+  });
+  it("keeps it at 'watch' once the honeypot check says no", () => {
+    const r = analyzeCoin(coinReport(fresh({ safety: safety({ honeypot: false }) })), 100);
+    expect(status(r, "young")).toBe("warn");
+  });
+  it("doesn't pass a trust score under 50", () => {
+    expect(status(analyzeCoin(coinReport(fresh({ safety: safety({ gtScore: 35 }) })), 100), "low-trust")).toBe("warn");
+  });
+  it("flags trading many times its whole value in a day", () => {
+    const r = analyzeCoin(coinReport(fresh(), { fdvUsd: 577_730, volume24hUsd: 2_920_000 }), 100);
+    expect(r.checks.find((c) => c.id === "churn")).toMatchObject({ status: "warn", value: "$2.92M traded in 24h, 5× its total value" });
+    expect(status(analyzeCoin(coinReport(fresh(), { fdvUsd: 577_730, volume24hUsd: 300_000 }), 100), "churn")).toBe("pass");
+  });
+});

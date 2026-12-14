@@ -35,7 +35,7 @@ export const METHOD: { title: string; text: string }[] = [
   },
   {
     title: "The score",
-    text: "Five parts add up to 100: easy to cash out (30), not all in one coin (20), a steady cushion of dollar coins (15), no red-flag coins (30) and no junk tokens (5).",
+    text: "Five parts add up to 100: easy to cash out (30), not all in one coin (20), a steady cushion of dollar coins (15), no red-flag coins (30) and no junk tokens (5). Small coins outside CoinGecko's top 500 count as one group, because they tend to fall together. Coins with warnings (a few big holders, a big creator stake, a low trust score) cost half as much as red flags.",
   },
   {
     title: "Limits",

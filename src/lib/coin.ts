@@ -26,7 +26,7 @@ export const COIN_METHOD: { title: string; text: string }[] = [
   },
   {
     title: "The verdict",
-    text: "Copycats, honeypots and scam bait are called likely scams. Any other red flag, or a failed check, is high risk. Smaller warnings are things to watch. Passing every check means fewer warning signs, not a good investment.",
+    text: "Copycats, honeypots and scam bait are called likely scams. Any other red flag, or a failed check, is high risk; so is a coin under 2 days old that hasn't been checked for a honeypot. Smaller warnings are things to watch. Passing every check means fewer warning signs, not a good investment.",
   },
 ];
 
@@ -130,8 +130,11 @@ function checksFor(r: CoinReport, row: Row, buyUsd: number): CoinCheck[] {
     add("launchpad", "Moved off its launchpad (like pump.fun) to open trading", s.launchpadDone || row.established ? "pass" : "fail", s.launchpadDone ? "Yes" : "Not yet", [s.src]);
   }
 
-  add("young", "Trading for more than 30 days", row.ageDays === null ? "unknown" : row.ageDays >= 30 ? "pass" : "warn",
-    row.ageDays === null ? "Not known" : row.ageDays < 1 ? "First pool opened less than a day ago" : `First pool ${plural(row.ageDays, "day")} ago`, h.exit?.src ?? []);
+  // Brand new with no honeypot answer is the riskiest kind of coin: nobody yet knows if it can be sold.
+  const newUnchecked = row.ageDays !== null && row.ageDays < 2 && s?.honeypot !== false;
+  const ageText = row.ageDays === null ? "Not known" : row.ageDays < 1 ? "First pool opened less than a day ago" : `First pool ${plural(row.ageDays, "day")} ago`;
+  add("young", "Trading for more than 30 days", row.ageDays === null ? "unknown" : row.ageDays >= 30 ? "pass" : newUnchecked ? "fail" : "warn",
+    newUnchecked ? `${ageText}, and not yet checked for a honeypot` : ageText, [...(h.exit?.src ?? []), s?.src]);
 
   if (s?.top10Pct != null) {
     const many = s.top10Pct >= 50;
@@ -140,7 +143,14 @@ function checksFor(r: CoinReport, row: Row, buyUsd: number): CoinCheck[] {
   }
   if (s?.devPct != null) add("dev", "Creator doesn't hold a big slice", s.devPct >= 5 ? "warn" : "pass", `Creator holds ${pct(s.devPct, 1)}`, [s.src]);
   if (s?.gtScore != null) {
-    add("low-trust", "Decent trust score (GeckoTerminal)", s.gtScore < 25 ? "warn" : "pass", `${Math.round(s.gtScore)} / 100`, [s.src]);
+    add("low-trust", "Decent trust score (GeckoTerminal)", s.gtScore < 50 ? "warn" : "pass", `${Math.round(s.gtScore)} / 100`, [s.src]);
+  }
+  // Trading many times its whole value in one day points to hype, bots or quick flipping.
+  const size = r.marketCapUsd ?? r.fdvUsd;
+  if (r.volume24hUsd !== null && size !== null && size > 0 && !row.established) {
+    const turns = r.volume24hUsd / size;
+    add("churn", "Normal trading for its size", turns >= 3 ? "warn" : "pass",
+      turns >= 3 ? `${usd(r.volume24hUsd, { compact: true })} traded in 24h, ${Math.round(turns)}× its total value` : `${usd(r.volume24hUsd, { compact: true })} traded in 24h`, [h.src]);
   }
   return out;
 }
