@@ -261,6 +261,10 @@ SECURITY.md                  how the app is protected, how to report a problem, 
 
 How each protection works, how it was tested, and how to report a problem: [SECURITY.md](SECURITY.md).
 
+## What's next
+
+- **Price alerts.** Pick a wallet and a drop, for example 20%, and get a message when its value falls that far: as a notification from the browser extension, or from the Telegram bot. It stays read-only, so it warns you and you decide whether to sell. It's an alert, not an automatic stop-loss.
+
 ## Credits
 
 Data powered by [CoinGecko API](https://www.coingecko.com/en/api), including on-chain data from [GeckoTerminal](https://www.geckoterminal.com). Wallet Watchdog is not financial advice.
