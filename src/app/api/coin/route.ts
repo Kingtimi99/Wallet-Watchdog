@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     const reason = e instanceof CheckError ? e.reason : "unreachable";
     if (reason === "notfound") {
-      return fail("CoinGecko has no coin at that address. If it's a wallet address, switch to “My wallet” and check it there.", 404);
+      return fail("CoinGecko has no coin at that address. If it's a wallet address, switch to “MY WALLET” and check it there.", 404);
     }
     if (reason === "busy") return fail("Live checks are very busy right now. Please try again later, or look at the example coins.", 503, 60);
     if (reason === "cg-busy") return fail("CoinGecko is busy right now. Please try again in a minute.", 503, 60);

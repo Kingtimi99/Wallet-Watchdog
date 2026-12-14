@@ -588,8 +588,12 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
             : weakest.id === "safety"
               ? `${pct(riskyPct)} is in coins with red flags.`
               : "Mostly small things to tidy up.";
+  // A healthy wallet can still have one weak spot: label it, so the reassurance and the warning don't clash.
+  const shownSummary = status === "healthy" && lost >= weakest.max * 0.2
+    ? `One thing to watch: ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`
+    : summary;
   const headline =
-    status === "healthy" ? "This wallet looks healthy" : status === "attention" ? "Mostly okay, with things to watch" : "This wallet needs attention";
+    status === "healthy" ? "This wallet looks healthy" : status === "attention" ? "Mostly okay, with things to watch" : "This wallet is at risk";
 
   return {
     hasValue: true,
@@ -601,7 +605,7 @@ export function analyze(report: WalletReport, nowMs: number = Date.parse(report.
     riskyUsd, riskyPct,
     youngUsd, youngPct: (youngUsd / screenUsd) * 100,
     uncheckedSafetyPct: (uncheckedSafetyUsd / screenUsd) * 100,
-    score, parts, status, headline, summary,
+    score, parts, status, headline, summary: shownSummary,
     badDay: replayWorstDay(all, screenUsd, report),
     valueHistory: replayValue(all, screenUsd, report),
     balancesSrc,

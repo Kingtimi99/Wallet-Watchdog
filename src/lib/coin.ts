@@ -127,11 +127,11 @@ function checksFor(r: CoinReport, row: Row, buyUsd: number): CoinCheck[] {
     s?.mintAuthority === "yes" ? "Someone still can" : s?.mintAuthority === "no" ? "Nobody can" : "Not known", [s?.src]);
 
   if (s?.launchpadDone !== null && s?.launchpadDone !== undefined) {
-    add("launchpad", "Graduated from its launchpad", s.launchpadDone || row.established ? "pass" : "fail", s.launchpadDone ? "Yes" : "Not yet", [s.src]);
+    add("launchpad", "Moved off its launchpad (like pump.fun) to open trading", s.launchpadDone || row.established ? "pass" : "fail", s.launchpadDone ? "Yes" : "Not yet", [s.src]);
   }
 
   add("young", "Trading for more than 30 days", row.ageDays === null ? "unknown" : row.ageDays >= 30 ? "pass" : "warn",
-    row.ageDays === null ? "Not known" : `First pool ${plural(row.ageDays, "day")} ago`, h.exit?.src ?? []);
+    row.ageDays === null ? "Not known" : row.ageDays < 1 ? "First pool opened less than a day ago" : `First pool ${plural(row.ageDays, "day")} ago`, h.exit?.src ?? []);
 
   if (s?.top10Pct != null) {
     const many = s.top10Pct >= 50;

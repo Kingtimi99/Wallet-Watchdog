@@ -241,8 +241,8 @@ export default function App() {
   const modeSwitch = (
     <div className="wc-seg" role="group" aria-label="What do you want to check?">
       <button type="button" aria-pressed={screen === "personal"} onClick={() => setMode("personal")}><User size={14} aria-hidden="true" /> My wallet</button>
-      <button type="button" aria-pressed={screen === "treasury"} onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> A treasury</button>
-      <button type="button" aria-pressed={screen === "coin"} onClick={() => setMode("coin")}><Coins size={14} aria-hidden="true" /> <span>A coin<span className="wc-seg-more"> before buying</span></span></button>
+      <button type="button" aria-pressed={screen === "treasury"} onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> Treasury</button>
+      <button type="button" aria-pressed={screen === "coin"} onClick={() => setMode("coin")}><Coins size={14} aria-hidden="true" /> Coin check</button>
     </div>
   );
   if (screen === "coin") return <CoinCheck initial={init.coin} modeSwitch={modeSwitch} />;
@@ -259,30 +259,6 @@ export default function App() {
             : "Paste a wallet address. See what it's really worth and what to fix."}
         </p>
       </Hero>
-
-      <div className={`wc-overview ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
-          {liveBusy ? (
-            <ScanCards key={req.address} what="wallet" address={req.address} steps={STEPS} />
-          ) : a && report ? (
-            a.hasValue ? <WalletOverview a={a} fetchedAt={report.fetchedAt} /> : (
-              <section className="wc-card wc-card-empty">
-                <h2 className="wc-card-h">{a.headline}</h2>
-                <p className="wc-card-s">{a.summary}</p>
-                {a.bait.length > 0 && (
-                  <p className="wc-card-s wc-bait-inline">
-                    {a.bait.length === 1 ? "One of them is" : `${a.bait.length} of them are`} scam bait, with a website or prize message in the name. Never visit those sites or connect your wallet to them.
-                  </p>
-                )}
-              </section>
-            )
-          ) : error ? (
-            <section className="wc-card wc-card-empty">
-              <p className="wc-card-s">Pick an example wallet or paste an address.</p>
-            </section>
-          ) : (
-            <ScanCards what="wallet" address={null} steps={null} />
-          )}
-      </div>
 
       <section className="wc-finder wc-no-print" aria-label="Check a wallet">
         <form className="wc-field" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -341,6 +317,36 @@ export default function App() {
             onGoLive={() => sampleAddress && runLive(sampleAddress)}
             canGoLive={!!sampleAddress}
           />
+        </div>
+      )}
+
+      <div className={`wc-overview ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
+          {liveBusy ? (
+            <ScanCards key={req.address} what="wallet" address={req.address} steps={STEPS} />
+          ) : a && report ? (
+            a.hasValue ? <WalletOverview a={a} fetchedAt={report.fetchedAt} /> : (
+              <section className="wc-card wc-card-empty">
+                <h2 className="wc-card-h">{a.headline}</h2>
+                <p className="wc-card-s">{a.summary}</p>
+                {a.bait.length > 0 && (
+                  <p className="wc-card-s wc-bait-inline">
+                    {a.bait.length === 1 ? "One of them is" : `${a.bait.length} of them are`} scam bait, with a website or prize message in the name. Never visit those sites or connect your wallet to them.
+                  </p>
+                )}
+              </section>
+            )
+          ) : error ? (
+            <section className="wc-card wc-card-empty">
+              <p className="wc-card-s">Pick an example wallet or paste an address.</p>
+            </section>
+          ) : (
+            <ScanCards what="wallet" address={null} steps={null} />
+          )}
+      </div>
+
+
+      {sections && report && a && (
+        <div className={busy ? "wc-busy" : ""}>
           <DetailTabs key={mode} tabs={tabs} label="Details" />
         </div>
       )}

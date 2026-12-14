@@ -168,7 +168,7 @@ function WatchList({ a }: { a: Analysis }) {
             {hard.slice(0, 5).map(({ r }) => (
               <WatchRow key={r.h.address} r={r} sub={<>{usd(r.value)} on screen</>}
                 side={<>{r.exit.proceedsUsd === null ? "No buyers" : usd(r.exit.proceedsUsd)}
-                  {r.exit.slidePct !== null && r.exit.slidePct > 0.05 && <span className="wc-dn">{pct(r.exit.slidePct, 1)}</span>}</>} />
+                  {r.exit.slidePct !== null && r.exit.slidePct > 0.05 && <span className="wc-loss">{pct(r.exit.slidePct, 0)} lost if sold at once</span>}</>} />
             ))}
           </ul>
         ))}
@@ -212,6 +212,7 @@ export default function WalletOverview({ a, fetchedAt }: { a: Analysis; fetchedA
             <dd>
               {usd(a.cashOutUsd)}
               {a.screenUsd > 0 && cashShare < 99.5 && <span className="wc-dn">{pct(100 - cashShare, 1)}</span>}
+              {a.screenUsd > 0 && cashShare >= 99.5 && <span className="wc-full">about full price</span>}
             </dd>
           </div>
         </dl>
@@ -219,7 +220,7 @@ export default function WalletOverview({ a, fetchedAt }: { a: Analysis; fetchedA
         {vh ? (
           <>
             <div className="wc-ov-ch">
-              <span>Today&apos;s coins over the last {vh.points.length} days <Src ids={vh.src} /></span>
+              <span>Your coins today, priced over the last {vh.points.length} days <Src ids={vh.src} /></span>
               {vh.coveragePct < 99.5 && <span className="wc-faint">{pct(100 - vh.coveragePct, 0)} held flat (no history)</span>}
             </div>
             <ValueChart
@@ -242,7 +243,7 @@ export default function WalletOverview({ a, fetchedAt }: { a: Analysis; fetchedA
         </div>
         <p className="wc-ov-when">
           {a.badDay && <>Worst day: <b>{dayLabel(a.badDay.date)}</b>, <span className="wc-dn">{pct(a.badDay.lossPct, 1)}</span> ({usd(a.badDay.lossUsd)}) <Src ids={a.badDay.src} /> · </>}
-          Dollar coins hold steady · Checked {utcStamp(fetchedAt)}
+          {a.stableUsd >= 1 && <>Dollar coins hold steady · </>}Checked {utcStamp(fetchedAt)}
         </p>
       </section>
 

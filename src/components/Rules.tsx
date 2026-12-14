@@ -137,7 +137,7 @@ export default function RulesSection({
               {" "}<Src ids={[a.balancesSrc]} />
             </span>
           ) : (
-            <span className="wc-faint">Add it to check runway: how many months the dollar coins ({usd(a.stableUsd)}) would last.</span>
+            <span className="wc-faint">{a.stableUsd >= 1 ? <>Add it to check runway: how many months the {usd(a.stableUsd)} in dollar coins would last.</> : "Add it to check runway. This wallet has no dollar coins yet, so the runway is zero."}</span>
           )}
         </div>
       )}
