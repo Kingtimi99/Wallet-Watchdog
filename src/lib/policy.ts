@@ -176,7 +176,7 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
       case "min-stable": {
         const evidence: Evidence[] = [{ label: "Dollar coins", value: `${usd(a.stableUsd)} of ${usd(total)} = ${pct(a.stablePct, 1)}`, src: [a.balancesSrc] }];
         if (a.stablePct >= v) r("pass", pct(a.stablePct), `${pct(a.stablePct)} is in dollar coins.`, evidence);
-        else r("fail", pct(a.stablePct), `Only ${pct(a.stablePct)} is in dollar coins.`, evidence,
+        else r("fail", pct(a.stablePct), a.stableUsd < 1 ? "No dollar coins at all." : `Only ${pct(a.stablePct)} is in dollar coins.`, evidence,
           `To pass "${title}": hold about ${roughUsd((v / 100) * total - a.stableUsd)} more in dollar coins like USDC.`);
         break;
       }
@@ -243,9 +243,9 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
               ? `To pass "${title}": ${nameList(first.symbols)}: ${first.fix ?? "Treat this coin with care."}`
               : `To pass "${title}": sell or shrink ${names}.`);
         } else if (safetyGap(a) && setting.id !== "no-red-flags") {
-          r("unknown", "—", `${pct(a.uncheckedSafetyPct)} is in coins we couldn't safety-check.`, holdingsSrc(a.rows).map((s) => ({ label: "Holdings", value: "partly checked", src: [s] })));
+          r("unknown", "Not known", `${pct(a.uncheckedSafetyPct)} is in coins we couldn't safety-check.`, holdingsSrc(a.rows).map((s) => ({ label: "Holdings", value: "partly checked", src: [s] })));
         } else {
-          r("pass", "none", "None of the coins we checked.", [{ label: "Coins checked", value: String(a.rows.filter((x) => x.h.safety).length), src: [...new Set(a.rows.flatMap((x) => (x.h.safety ? [x.h.safety.src] : [])))] }]);
+          r("pass", "0 coins", "None of the coins we checked.", [{ label: "Coins checked", value: String(a.rows.filter((x) => x.h.safety).length), src: [...new Set(a.rows.flatMap((x) => (x.h.safety ? [x.h.safety.src] : [])))] }]);
         }
         break;
       }
@@ -261,7 +261,7 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
         const d = a.badDay;
         if (!d) {
           if (a.screenUsd - a.stableUsd < 1) r("pass", "0%", "Only dollar coins: price swings don't apply.", []);
-          else r("unknown", "—", "Not enough price history to replay past days.", []);
+          else r("unknown", "Not known", "Not enough price history to replay past days.", []);
           break;
         }
         const evidence: Evidence[] = [
@@ -269,15 +269,15 @@ export function evaluate(a: Analysis, policy: Policy): RuleResult[] {
           ...d.movers.map((m) => ({ label: m.symbol, value: `${m.pct.toFixed(1)}% that day`, src: d.src })),
           { label: "Value with price history", value: pct(d.coveragePct), src: d.src },
         ];
-        if (d.lossPct < v) r("pass", `-${pct(d.lossPct, 1)}`, `The worst day (${dayLabel(d.date)}) would cost ${usd(d.lossUsd)}.`, evidence);
-        else r("fail", `-${pct(d.lossPct, 1)}`, `On ${dayLabel(d.date)} this mix would have lost ${usd(d.lossUsd)}.`, evidence,
+        if (d.lossPct < v) r("pass", pct(d.lossPct, 1), `The worst day (${dayLabel(d.date)}) would cost ${usd(d.lossUsd)}.`, evidence);
+        else r("fail", pct(d.lossPct, 1), `On ${dayLabel(d.date)} this mix would have lost ${usd(d.lossUsd)}.`, evidence,
           `To pass "${title}": more in dollar coins would soften days like ${dayLabel(d.date)}. Each 10% moved into dollar coins cuts that day's loss by about a tenth.`);
         break;
       }
       case "min-runway": {
         const spend = policy.monthlySpend;
         if (!(spend > 0)) {
-          r("unknown", "—", "Add your monthly spending to check runway.", []);
+          r("unknown", "Not known", "Add your monthly spending to check runway.", []);
           break;
         }
         const months = a.stableUsd / spend;

@@ -15,19 +15,14 @@ function HeroPlaceholder() {
       modeSwitch={
         <div className="wc-seg" aria-hidden="true">
           <button type="button" aria-pressed="true" disabled><User size={14} /> My wallet</button>
-          <button type="button" aria-pressed="false" disabled><Landmark size={14} /> A treasury</button>
-          <button type="button" aria-pressed="false" disabled><Coins size={14} /> <span>A coin<span className="wc-seg-more"> before buying</span></span></button>
+          <button type="button" aria-pressed="false" disabled><Landmark size={14} /> Treasury</button>
+          <button type="button" aria-pressed="false" disabled><Coins size={14} /> Coin check</button>
         </div>
       }
     >
       <h1 className="wc-title">Is your wallet safe? Find out in seconds.</h1>
       <p className="wc-sub">Paste a wallet address. See what it&apos;s really worth and what to fix.</p>
     </Hero>
-    <div className="wc-overview" aria-label="Loading">
-      <section className="wc-card wc-ov-value wc-skel"><div className="wc-ov-h"><span>Wallet health</span></div><i className="is-big" /><i /><p className="wc-card-s">Loading the check…</p></section>
-      <section className="wc-card wc-ov-list wc-skel" aria-hidden="true"><i style={{ width: "40%" }} /><i className="is-row" /><i className="is-row" /><i className="is-row" /></section>
-      <section className="wc-card wc-ov-list wc-skel" aria-hidden="true"><i style={{ width: "40%" }} /><i className="is-row" /><i className="is-row" /><i className="is-row" /></section>
-    </div>
     <div className="wc-finder" aria-hidden="true">
       <div className="wc-field">
         <Search size={18} className="wc-field-i" />
@@ -35,6 +30,11 @@ function HeroPlaceholder() {
         <button className="wc-cta" type="button" tabIndex={-1}>Check wallet</button>
       </div>
       <FinePrint />
+    </div>
+    <div className="wc-overview" aria-label="Loading">
+      <section className="wc-card wc-ov-value wc-skel"><div className="wc-ov-h"><span>Wallet health</span></div><i className="is-big" /><i /><p className="wc-card-s">Loading the check…</p></section>
+      <section className="wc-card wc-ov-list wc-skel" aria-hidden="true"><i style={{ width: "40%" }} /><i className="is-row" /><i className="is-row" /><i className="is-row" /></section>
+      <section className="wc-card wc-ov-list wc-skel" aria-hidden="true"><i style={{ width: "40%" }} /><i className="is-row" /><i className="is-row" /><i className="is-row" /></section>
     </div>
     </>
   );

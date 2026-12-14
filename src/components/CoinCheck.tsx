@@ -161,6 +161,71 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
         <p className="wc-sub">Paste a coin&apos;s address. See if it&apos;s a fake, if you could sell it, and who controls it.</p>
       </Hero>
 
+      <section className="wc-finder wc-no-print" aria-label="Check a coin">
+        <form className="wc-field" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
+          <Search size={16} className="wc-field-i" aria-hidden="true" />
+          <input
+            value={input} onChange={(ev) => onType(ev.target.value)} placeholder="Paste a Solana coin address"
+            aria-label="Solana coin address" spellCheck={false} autoComplete="off" autoCapitalize="off"
+          />
+          <button className="wc-cta" type="submit" disabled={liveBusy}>{liveBusy ? "Checking…" : "Check coin"}</button>
+        </form>
+        {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
+        <div className="wc-finder-row">
+          <div className="wc-chips">
+            <span>Try a real coin:</span>
+            {COIN_SAMPLES.map((s) => (
+              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <details className="wc-help">
+            <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find a coin&apos;s address?</summary>
+            <p>Copy it from the coin&apos;s page on CoinGecko or Solscan, or from your swap app.</p>
+            <p>Don&apos;t go by the name: copycats use famous ones. Only the address identifies the real coin.</p>
+          </details>
+        </div>
+        <FinePrint />
+      </section>
+
+      {c && report && h && (
+        <div className={busy ? "wc-busy" : ""}>
+          <section className="wc-head" aria-label="About this check">
+            <div className="wc-head-top">
+              <div className="wc-head-who">
+                {report.sample
+                  ? <span className="wc-tag"><Zap size={13} aria-hidden="true" /> Example: {report.sample.label}</span>
+                  : <span className="wc-tag"><Check size={13} aria-hidden="true" /> Live check</span>}
+                <code className="wc-addr" title={report.address}>{shortAddress(report.address)}</code>
+                {solscan && (
+                  <a className="wc-icon-btn wc-no-print" href={solscan} target="_blank" rel="noopener noreferrer" aria-label="Open this coin on Solscan">
+                    <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <div className="wc-actions wc-no-print">
+                {req.kind === "live" ? (
+                  <button type="button" className="wc-btn" onClick={() => runLive(report.address)}><RefreshCw size={14} aria-hidden="true" /> Check again</button>
+                ) : (
+                  sampleAddress && <button type="button" className="wc-btn" onClick={() => runLive(sampleAddress)}><RefreshCw size={14} aria-hidden="true" /> Check it live now</button>
+                )}
+                <button type="button" className="wc-btn" onClick={copyLink}>
+                  {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                  {copied ? "Link copied" : "Copy link to this result"}
+                </button>
+              </div>
+            </div>
+            <p className="wc-head-when">
+              {report.sample
+                ? <>Real coin, saved from the CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
+                : <>Fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
+            </p>
+            {report.notes.length > 0 && <ul className="wc-notes">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+          </section>
+        </div>
+      )}
+
       <div className={`wc-overview ${busy && c && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
         {liveBusy ? (
           <ScanCards key={req.address} what="coin" address={req.address} steps={STEPS} />
@@ -176,7 +241,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
                 <div><dt>Price <Src ids={[h.src]} /></dt><dd>{price(report.priceUsd)}</dd></div>
                 {report.marketCapUsd !== null
                   ? <div><dt>Market value</dt><dd>{usd(report.marketCapUsd, { compact: true })}</dd></div>
-                  : report.fdvUsd !== null && <div><dt>All coins together</dt><dd>{usd(report.fdvUsd, { compact: true })}</dd></div>}
+                  : report.fdvUsd !== null && <div><dt>Total value of all its coins</dt><dd>{usd(report.fdvUsd, { compact: true })}</dd></div>}
                 <div><dt>Traded in 24h</dt><dd>{report.volume24hUsd !== null ? usd(report.volume24hUsd, { compact: true }) : "—"}</dd></div>
               </dl>
               {h.history && h.history.closes.length > 1 ? (
@@ -186,13 +251,13 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
                 </>
               ) : (
                 <>
-                  <div className="wc-ov-ch"><span>No price history yet. Key facts <Src ids={[h.src, h.safety?.src, h.market?.src]} /></span></div>
+                  <div className="wc-ov-ch"><span>Key facts <Src ids={[h.src, h.safety?.src, h.market?.src]} /></span><span className="wc-faint">{c.row.ageDays !== null && c.row.ageDays < 2 ? "Too new for a price chart" : "No price chart available"}</span></div>
                   <dl className="wc-kv wc-ov-kv wc-ov-facts">
                     {h.safety?.holders != null && <><dt>Holders</dt><dd>{h.safety.holders.toLocaleString("en-US")}</dd></>}
                     {h.safety?.top10Pct != null && <><dt>Top 10 wallets hold</dt><dd>{pct(h.safety.top10Pct, 1)}</dd></>}
                     {h.safety?.devPct != null && <><dt>Creator holds</dt><dd>{pct(h.safety.devPct, 1)}</dd></>}
                     {c.row.exit.basis === "pools" && h.exit && <><dt>Waiting to buy it</dt><dd>{usd(h.exit.pools.reduce((t, p) => t + p.buyerUsd, 0))}</dd></>}
-                    {c.row.ageDays !== null && <><dt>Age</dt><dd>{c.row.ageDays} days</dd></>}
+                    {c.row.ageDays !== null && <><dt>Age</dt><dd>{c.row.ageDays < 1 ? "Less than a day old" : c.row.ageDays === 1 ? "1 day" : `${c.row.ageDays} days`}</dd></>}
                     <dt>Listed on CoinGecko</dt><dd>{h.coingeckoId ? "Yes" : "No"}</dd>
                   </dl>
                 </>
@@ -285,68 +350,9 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
         )}
       </div>
 
-      <section className="wc-finder wc-no-print" aria-label="Check a coin">
-        <form className="wc-field" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
-          <Search size={16} className="wc-field-i" aria-hidden="true" />
-          <input
-            value={input} onChange={(ev) => onType(ev.target.value)} placeholder="Paste a Solana coin address"
-            aria-label="Solana coin address" spellCheck={false} autoComplete="off" autoCapitalize="off"
-          />
-          <button className="wc-cta" type="submit" disabled={liveBusy}>{liveBusy ? "Checking…" : "Check coin"}</button>
-        </form>
-        {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
-        <div className="wc-finder-row">
-          <div className="wc-chips">
-            <span>Try a real coin:</span>
-            {COIN_SAMPLES.map((s) => (
-              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <details className="wc-help">
-            <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find a coin&apos;s address?</summary>
-            <p>Copy it from the coin&apos;s page on CoinGecko or Solscan, or from your swap app.</p>
-            <p>Don&apos;t go by the name: copycats use famous ones. Only the address identifies the real coin.</p>
-          </details>
-        </div>
-        <FinePrint />
-      </section>
 
       {c && report && h && (
         <div className={busy ? "wc-busy" : ""}>
-          <section className="wc-head" aria-label="About this check">
-            <div className="wc-head-top">
-              <div className="wc-head-who">
-                {report.sample
-                  ? <span className="wc-tag"><Zap size={13} aria-hidden="true" /> Example: {report.sample.label}</span>
-                  : <span className="wc-tag"><Check size={13} aria-hidden="true" /> Live check</span>}
-                <code className="wc-addr" title={report.address}>{shortAddress(report.address)}</code>
-                {solscan && (
-                  <a className="wc-icon-btn wc-no-print" href={solscan} target="_blank" rel="noopener noreferrer" aria-label="Open this coin on Solscan">
-                    <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-              <div className="wc-actions wc-no-print">
-                {req.kind === "live" ? (
-                  <button type="button" className="wc-btn" onClick={() => runLive(report.address)}><RefreshCw size={14} aria-hidden="true" /> Check again</button>
-                ) : (
-                  sampleAddress && <button type="button" className="wc-btn" onClick={() => runLive(sampleAddress)}><RefreshCw size={14} aria-hidden="true" /> Check it live now</button>
-                )}
-                <button type="button" className="wc-btn" onClick={copyLink}>
-                  {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                  {copied ? "Link copied" : "Copy link to this result"}
-                </button>
-              </div>
-            </div>
-            <p className="wc-head-when">
-              {report.sample
-                ? <>Real coin, saved from the CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
-                : <>Fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
-            </p>
-            {report.notes.length > 0 && <ul className="wc-notes">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-          </section>
 
           <DetailTabs
             key={report.address}
@@ -383,7 +389,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
               {report.priceUsd !== null && <>Price {price(report.priceUsd)}. </>}
               {report.marketCapUsd !== null
                 ? <>Market value {usd(report.marketCapUsd, { compact: true })}. </>
-                : report.fdvUsd !== null && <>All coins together: {usd(report.fdvUsd, { compact: true })}. </>}
+                : report.fdvUsd !== null && <>Total value of all its coins: {usd(report.fdvUsd, { compact: true })}. </>}
               {report.volume24hUsd !== null && <>{usd(report.volume24hUsd, { compact: true })} traded in 24h. </>}
               <Src ids={[h.src]} />
             </p>

@@ -21,14 +21,14 @@ Beginners also can't easily tell a copycat "USDC" from the real one, or know tha
 1. Open the live demo. It starts on a **real meme-coin wallet**, so you see a full result before typing anything.
 2. Click **Staked-SOL saver** or **Big mixed wallet** to compare two very different real wallets.
 3. Paste any Solana wallet address and press **Check wallet** for a live check. It takes a few seconds.
-4. Switch to **A treasury** to test the wallet against a policy and download a dated audit report.
-5. Switch to **A coin before buying** and click **A copycat** to see a fake WIF caught by its address.
+4. Switch to **TREASURY** to test the wallet against a policy and download a dated audit report.
+5. Switch to **COIN CHECK** and click **A copycat** to see a fake WIF caught by its address.
 
 The examples (three wallets, three coins) are real, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key.
 
 ## What you get
 
-### My wallet: the personal check
+### MY WALLET: the personal check
 
 - **A health score out of 100**: Healthy (75 and up), Needs attention (50 to 74) or At risk (under 50). It's made of five parts, and you can see each one.
 - **"If you sold everything today"**: the cash you'd likely get, next to the value on screen, and which coins lose the difference.
@@ -50,7 +50,7 @@ Paste a coin's address and get a verdict: **Likely a scam**, **High risk**, **Th
 - **"If you bought $1,000 and sold it all at once"**: what you'd get back at today's price, for $100, $1,000 or $10,000, worked out from the buyers waiting in its pools.
 - **Three real examples**: a well-known coin (JUP), a small meme coin with few buyers (WEN), and a copycat using the WIF ticker, found in a real wallet.
 
-### A treasury: DAOs, teams and funds
+### TREASURY: DAOs, teams and funds
 
 - **Policy check**: start from the Conservative or Growth preset, or set your own limits. Add your monthly spending to see how many months the dollar coins cover.
 - **Pass, Fail or Can't tell** for each rule, with the evidence behind it and a fix. When data is missing the rule says "Can't tell" instead of guessing.

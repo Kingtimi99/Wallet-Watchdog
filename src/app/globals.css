@@ -151,6 +151,8 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
 .wc-ov-stats dd { margin: 4px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 20px; font-weight: 700; letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
 .wc-dn, .wc-up { font-size: 13px; font-weight: 600; letter-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wc-dn { color: var(--bad); }
+.wc-loss { display: block; font-size: 12px; font-weight: 600; color: var(--bad); white-space: nowrap; }
+.wc-full { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--ok); white-space: nowrap; }
 .wc-up { color: var(--ok); }
 .wc-dn::before { content: "▼ "; content: "▼ " / "down "; font-size: .7em; vertical-align: .12em; }
 .wc-up::before { content: "▲ "; content: "▲ " / "up "; font-size: .7em; vertical-align: .12em; }
@@ -299,8 +301,8 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
 .wc-lead { font-size: 14px; color: var(--mute); margin: 0 0 18px; max-width: 72ch; line-height: 1.55; text-wrap: pretty }
 /* ---------- coin check ---------- */
 .wc-amounts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
-.wc-checks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); max-width: 880px; }
-.wc-checks li { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.1fr); gap: 4px 20px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.wc-checks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.wc-checks li { display: grid; grid-template-columns: 112px minmax(0, 380px) minmax(0, 1fr); gap: 4px 20px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
 .wc-check-s { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600 }
 .wc-check-s svg { flex-shrink: 0; }
 .wc-check-l { font-weight: 500; }
@@ -513,6 +515,8 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
   .wc-seg { gap: 2px; margin-bottom: 14px; }
   .wc-seg button { padding: 7px 10px; }
   .wc-seg-more { display: none; }
+  .wc-hero .wc-seg button { letter-spacing: .03em; padding: 7px 9px; }
+  .wc-hero .wc-seg button svg { display: none; }
   body { font-size: 14px; }
   .wc-wrap { padding: 0 max(18px, env(safe-area-inset-right)) 32px max(18px, env(safe-area-inset-left)); }
   .wc-bar { margin-bottom: 36px; padding: 16px 0; }
@@ -628,7 +632,7 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
 .wc-hero .wc-title { color: #fff; font-size: clamp(28px, 3.6vw, 42px); line-height: 1.08; letter-spacing: -.035em; font-weight: 800; margin: 0 0 12px; }
 .wc-hero .wc-sub { color: rgba(255, 255, 255, .8); font-size: 16px; }
 .wc-hero .wc-seg { background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: 4px; margin-bottom: 22px; }
-.wc-hero .wc-seg button { color: rgba(255, 255, 255, .78); }
+.wc-hero .wc-seg button { color: rgba(255, 255, 255, .78); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 700; }
 .wc-hero .wc-seg button:hover { color: #fff; background: rgba(255, 255, 255, .1); }
 .wc-hero .wc-seg button[aria-pressed="true"] { color: #0b5a37; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
 :root[data-theme="dark"] .wc-hero .wc-seg button[aria-pressed="true"] { color: #06321f; background: #3ccf8e; }
@@ -642,6 +646,10 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
 @keyframes wc-ring { 0%, 100% { opacity: .18; } 45% { opacity: .62; } }
 
 .wc-hero + .wc-overview { position: relative; margin-top: -68px; padding: 0 14px; }
+/* The address box now sits first, overlapping the green band; the result follows it. */
+.wc-hero + .wc-finder { position: relative; margin-top: -68px; }
+.wc-finder ~ .wc-overview { margin-top: 18px; padding: 0 14px; }
+.wc-finder + div > .wc-head { margin: 22px 14px 0; }
 
 .wc-finder { margin: 18px 14px 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-r); box-shadow: var(--lift); padding: 16px 18px 14px; }
 .wc-finder .wc-field { margin: 0; border-radius: 12px; padding: 5px 5px 5px 16px; background: var(--sunk); }
@@ -677,6 +685,8 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
   .wc-hero-art { width: 170px; height: 142px; right: 14px; bottom: 58px; }
   .wc-hero-in { max-width: 74%; }
   .wc-hero + .wc-overview { padding: 0 12px; margin-top: -60px; }
+  .wc-hero + .wc-finder { margin-top: -60px; }
+  .wc-finder ~ .wc-overview { padding: 0 12px; }
   .wc-finder { margin: 14px 12px 0; }
 }
 @media (max-width: 680px) {
@@ -687,6 +697,8 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
   .wc-hero .wc-sub { font-size: 14.5px; padding-right: 0; }
   .wc-hero .wc-seg { margin-bottom: 18px; }
   .wc-hero + .wc-overview { padding: 0 8px; margin-top: -56px; }
+  .wc-hero + .wc-finder { margin-top: -56px; }
+  .wc-finder ~ .wc-overview { padding: 0 8px; }
   .wc-finder { margin: 12px 8px 0; padding: 12px; }
   .wc-finder .wc-cta { padding: 0 14px; }
   .wc-dtabs-bar button { padding: 12px 11px 10px; font-size: 14px; }
