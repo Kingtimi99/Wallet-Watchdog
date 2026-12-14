@@ -30,6 +30,7 @@ let run = 0; // so a slow earlier answer can't replace a newer one
 
 async function check(found) {
   current = found;
+  if (found === pageFound && !found.guess) $("found-kind").textContent = found.kind === "wallet" ? "Wallet" : "Coin";
   const mine = ++run;
   $("busy-text").textContent = `Checking ${found.kind === "wallet" ? "wallet" : "coin"} ${short(found.address)}…`;
   show("busy");
@@ -37,6 +38,12 @@ async function check(found) {
   let error = "";
   try {
     const res = await fetch(summaryUrl(await getSite(), found), { credentials: "omit", signal: AbortSignal.timeout(35_000) });
+    // A highlighted address could be a coin or a wallet: try it as a coin first, then as a wallet.
+    if (res.status === 404 && found.guess && found.kind === "coin" && mine === run) {
+      const next = { ...found, kind: "wallet", guess: false };
+      if (pageFound === found) pageFound = next;
+      return check(next);
+    }
     const body = await res.json().catch(() => null);
     v = res.ok ? view(body) : null;
     if (!v) error = typeof body?.error === "string" ? body.error.slice(0, 200) : "The check didn't work this time.";
@@ -65,18 +72,25 @@ async function check(found) {
     })
   );
   $("r-open").textContent = found.kind === "wallet" ? "Open the full report" : "Open the full check";
+  if (found === pageFound) $("found-kind").textContent = found.kind === "wallet" ? "Wallet" : "Coin";
   show("result");
   $("r-open").focus();
 }
 
-// The address of the tab you're on. Chrome only shares it because you clicked the button (activeTab).
-const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
-const found = tab?.url ? detect(tab.url) : null;
+// An address you right-clicked (handed over by background.js), used once and only if it's fresh.
+const { pending } = await chrome.storage.session.get("pending").catch(() => ({}));
+await chrome.storage.session.remove("pending").catch(() => {});
+const picked = pending && Date.now() - pending.at < 30_000 && isAddress(pending.address) ? pending : null;
+// Otherwise the address of the tab you're on. Chrome only shares it because you clicked the button (activeTab).
+const [tab] = picked ? [] : await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+const found = picked
+  ? { address: picked.address, kind: picked.kind === "wallet" ? "wallet" : "coin", guess: Boolean(picked.guess), site: picked.site || null }
+  : tab?.url ? detect(tab.url) : null;
 pageFound = found;
 
 if (found) {
-  $("found-where").textContent = `Found on ${found.site}`;
-  $("found-kind").textContent = found.kind === "wallet" ? "Wallet" : "Coin";
+  $("found-where").textContent = picked ? "From your right-click" : `Found on ${found.site}`;
+  $("found-kind").textContent = found.guess ? "Address" : found.kind === "wallet" ? "Wallet" : "Coin";
   $("found-addr").textContent = short(found.address);
   $("found-addr").title = found.address;
   // You clicked the button on a coin or wallet page, so check it straight away.

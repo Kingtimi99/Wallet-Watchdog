@@ -198,7 +198,7 @@ To switch it off: `npm run bot:setup -- --delete`.
 For Chrome, Brave and Edge. It checks a coin or wallet from wherever you're looking at it.
 
 - **Toolbar button:** on a coin or wallet page on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, click the Wallet Watchdog button. The popup checks it straight away and shows the verdict: scam warnings, what you'd get back if you sold, the price, and the CoinGecko sources with their times. **Open the full check** takes you to the site for every detail. You can also paste an address or link.
-- **Right-click:** highlight a contract address anywhere (a post on X, a Telegram Web chat), right-click and choose **Check with Wallet Watchdog**. It also works on links and on the page itself.
+- **Right-click:** highlight a contract address anywhere (a post on X, a Telegram Web chat), right-click and choose **Check with Wallet Watchdog**. The verdict opens in the same popup (a bare address is tried as a coin first, then as a wallet). It also works on links and on the page itself.
 - **Minimal permissions:** `activeTab`, `contextMenus` and `storage`. It reads nothing until you click it, and then only the address of the tab you're on, never the page. It can't see other tabs or your browsing. A pasted recovery phrase is cleared at once.
 - DexScreener and GeckoTerminal links point to a trading pool rather than the coin. The site looks up the pool's coin through CoinGecko and says so in the report.
 
