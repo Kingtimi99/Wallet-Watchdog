@@ -61,12 +61,8 @@
     </section>
 
     <section id="none" class="none" hidden>
-      <p class="lead">No coin or wallet on this page</p>
-      <p class="hint">Open a coin on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal and click the dog again. Or try one now:</p>
-      <div class="try">
-        <button type="button" class="ex" data-address="8fSUpBWPzpjGG1kuJFxayj7SEx6JHgznLPiMqPxkpump"><b>A copycat coin</b><span>Fake WIF, caught by its address</span></button>
-        <button type="button" class="ex" data-address="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"><b>The real WIF</b><span>A well-known meme coin</span></button>
-      </div>
+      <p class="lead">Check a Solana coin or wallet</p>
+      <p class="hint">Open a coin on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal and click the dog again, or paste an address below.</p>
     </section>
 
     <section id="watching" class="watching" hidden>
@@ -75,13 +71,14 @@
     </section>
 
     <form id="paste" class="paste" autocomplete="off" novalidate>
-      <label for="addr">Or paste an address</label>
+      <label for="addr">Paste an address</label>
       <input id="addr" name="addr" spellcheck="false" placeholder="Solana coin or wallet address">
       <p id="msg" class="msg" role="alert" hidden></p>
       <div class="two">
         <button type="submit" value="coin" class="alt">Check coin</button>
         <button type="submit" value="wallet" class="alt">Check wallet</button>
       </div>
+      <button type="button" class="link ex-link" data-address="8fSUpBWPzpjGG1kuJFxayj7SEx6JHgznLPiMqPxkpump">No coin in mind? See an example</button>
     </form>
   </main>
 
