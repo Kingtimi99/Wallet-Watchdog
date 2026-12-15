@@ -48,6 +48,7 @@ Paste a coin's address and get a verdict: **Likely a scam**, **High risk**, **Th
 - **The checklist**: is it the real coin or a copycat (matched by address, never by name)? Scam bait in its name? A honeypot? Are buyers waiting? Can someone freeze it or create more? How old is it, and who holds it? Each answer shows its source, and missing data says "Not known".
 - **"If you bought $1,000 and sold it all at once"**: what you'd get back at today's price, for $100, $1,000 or $10,000, worked out from the buyers waiting in its pools.
 - **Real examples**: a copycat using the WIF ticker, found in a real wallet (behind **See an example**), plus a well-known coin (JUP) and a small meme coin with few buyers (WEN), each a link away.
+- **How the verdict is decided**: a copycat, a honeypot or scam bait means **Likely a scam**. Any other red flag or failed check means **High risk**, and so does a coin under 2 days old that hasn't been checked for a honeypot yet. Smaller warnings mean **Things to watch**: a trust score under 50, a few wallets or the creator holding a lot, or trading 3 times or more its whole value in a day (hype, bots or quick flipping).
 
 ![COIN CHECK in the dark theme: a coin using the WIF ticker is marked "Likely a scam" because its address isn't dogwifhat's. 2 checks fail, 1 is a watch, 7 pass and 1 is not known. Putting in $1,000 and selling at once would bring back about $501.](docs/screenshots/3-coin-check.png)
 
@@ -131,7 +132,7 @@ Dollar coins count as cash, and SOL and staked SOL count at full value. A coin i
 | No red-flag coins | 30 | no coin has a red flag | 40% or more of the value has one |
 | No junk tokens | 5 | there are no spam or dust tokens | there are 40 or more |
 
-Points scale evenly between the two ends. SOL and staked SOL count as one coin, because they rise and fall together. Dollar coins never count as the "biggest coin".
+Points scale evenly between the two ends. SOL and staked SOL count as one coin, because they rise and fall together. Dollar coins never count as the "biggest coin". **Small coins** (outside CoinGecko's top 500) also count as one group for "Not all in one coin", because they tend to fall together: five meme coins aren't really spread out. For "No red-flag coins", coins with a warning (a few wallets or the creator owning a lot, or a low trust score) count half as much as coins with a red flag.
 
 **Red flags**, which cost points: a copycat, scam bait (a website or prize message in its name), a honeypot warning, no buyers, still on its launchpad, and a freeze or mint power that's still active. For established coins (top 500 by market cap on CoinGecko), freeze and mint powers are only notes. **Notes**, which are shown but cost nothing: a coin under 30 days old, a small coin whose 10 biggest wallets hold half or more of it, a creator holding 5% or more, a GeckoTerminal trust score under 25, and far more sellers than buyers in the last 24 hours.
 
@@ -181,6 +182,9 @@ Most trading calls on Solana are shared in Telegram groups, so the same checks r
 
 - **In a private chat**, send any coin or wallet address (or a pump.fun, DexScreener or Solscan link) and the bot replies with a verdict: red flags, what you'd really get back if you sold, and a button to the full report.
 - **In a group**, every coin address posted gets a verdict automatically: copycats, honeypots, who controls the coin. Wallets are only checked when someone types `/check <address>`, so nobody's wallet is put on show uninvited. The same coin is checked at most once every 10 minutes per group.
+- **Replies are short and in sections**, so beginners get the answer at a glance and experts get the numbers:
+  - **A coin:** the verdict, *What we found* (each failed or watched check), *If you buy $1,000* (what selling it all would really bring back), *The coin* (price, 24h trading, age, holders) and one *What to do* tip.
+  - **A wallet:** the health score, *The money* (value on screen, what selling would bring, dollar coins, biggest coins, the worst real day), *Why this score* (only the parts that lost points, each with its reason), any warnings and a *First fix*.
 - Every reply names CoinGecko as the source, gives the time the data was fetched, and says it's not financial advice.
 
 **Set it up** (after deploying the site):
