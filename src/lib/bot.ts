@@ -135,6 +135,8 @@ export function walletReply(r: WalletReport, site: string | null): BotReply {
     const cut = a.screenUsd > 0 ? 100 - (a.cashOutUsd / a.screenUsd) * 100 : 0;
     lines.push(`💰 On screen <b>${usd(a.screenUsd)}</b> · if sold today <b>${usd(a.cashOutUsd)}</b>${cut >= 0.5 ? ` (−${pct(cut, 1)})` : ""}`);
     lines.push(a.stableUsd >= 1 ? `🛟 ${pct(a.stablePct)} in dollar coins (${usd(a.stableUsd)})` : "🛟 No dollar coins to fall back on");
+    const top = a.rows.slice(0, 3).map((r) => `${esc(r.h.symbol)} ${pct(r.pct)}`);
+    if (top.length) lines.push(`🪙 Biggest: ${top.join(" · ")}${a.rows.length > 3 ? ` · +${a.rows.length - 3} more` : ""}`);
     if (a.badDay) lines.push(`📉 Worst day of the last 90: ${esc(dayLabel(a.badDay.date))}, −${pct(a.badDay.lossPct, 1)} (${usd(a.badDay.lossUsd)})`);
 
     // Why the score: only the parts that lost real points, worst first.

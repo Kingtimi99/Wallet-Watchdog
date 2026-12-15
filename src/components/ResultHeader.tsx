@@ -8,7 +8,6 @@ import type { Snapshot } from "@/lib/history";
 import { solscanAccount } from "@/lib/links";
 import { shortAddress } from "@/lib/tokens";
 import type { WalletReport } from "@/lib/types";
-import ExampleNote from "./ExampleNote";
 
 function Delta({ from, to, money }: { from: number; to: number; money?: boolean }) {
   const diff = to - from;
@@ -50,7 +49,6 @@ export default function ResultHeader({
 
   return (
     <section className="wc-head" aria-label="About this check">
-      {report.sample && <ExampleNote what="wallet" fetchedAt={report.fetchedAt} />}
       <div className="wc-head-top">
         <div className="wc-head-who">
           {report.sample ? (
@@ -83,7 +81,7 @@ export default function ResultHeader({
 
       <p className="wc-head-when">
         {report.sample
-          ? <>{report.sample.blurb}</>
+          ? <>Real wallet, saved from the CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
           : <>Fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
       </p>
 

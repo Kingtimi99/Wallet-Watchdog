@@ -710,11 +710,3 @@ input[type="range"] { width: 100%; accent-color: var(--acc); margin: 0; }
   .wc-dtabs-panel.is-off { display: block; }
   .wc-card, .wc-finder { box-shadow: none; }
 }
-
-/* "This is an example" banner above a saved example */
-.wc-example { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 11px 14px; border-radius: 12px;
-  background: #fff6dc; border: 1px solid #f1d58a; color: #5c4300; font-size: 14px; line-height: 1.5; }
-.wc-example svg { flex-shrink: 0; margin-top: 2px; }
-.wc-example b { color: #3d2c00; }
-:root[data-theme="dark"] .wc-example { background: #2e2408; border-color: #5c4a14; color: #f3dc9a; }
-:root[data-theme="dark"] .wc-example b { color: #ffe9a8; }
