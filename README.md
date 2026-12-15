@@ -8,7 +8,7 @@ Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer A
 
 **Demo video (1:30):** [docs/demo.mp4](docs/demo.mp4)
 
-![The first screen: a meme-coin wallet scores 28 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
+![A wallet check: the meme-coin example scores 28 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
 
 ## Why
 
@@ -18,13 +18,12 @@ Beginners also can't easily tell a copycat "USDC" from the real one, or know tha
 
 ## Try it in 10 seconds
 
-1. Open the live demo. It starts on a **real meme-coin wallet**, so you see a full result before typing anything.
-2. Click **Staked-SOL saver** or **Big mixed wallet** to compare two very different real wallets.
-3. Paste any Solana wallet address and press **Check wallet** for a live check. It takes a few seconds.
-4. Under the result, open **Your rules** to test the wallet against your own limits, or **Audit report** to download a dated report.
-5. Switch to **COIN CHECK** and click **A copycat** to see a fake WIF caught by its address.
+1. Open the live demo, paste any Solana wallet address and press **Check wallet**. A live check takes a few seconds.
+2. No wallet handy? Click **No wallet handy? See an example** for a real meme-coin wallet, clearly labelled as an example.
+3. Under the result, open **Your rules** to test the wallet against your own limits, or **Audit report** to download a dated report.
+4. Switch to **COIN CHECK** and click **No coin in mind? See an example** to see a fake WIF caught by its address.
 
-The examples (three wallets, three coins) are real, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key.
+The site opens clean, so a visitor never mistakes someone else's wallet for their own. The examples are real, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key. More examples open from a link: [Staked-SOL saver](https://wallet-watchdog.vercel.app/?sample=staked), [Big mixed wallet](https://wallet-watchdog.vercel.app/?sample=whale), [a well-known coin](https://wallet-watchdog.vercel.app/?mode=coin&sample=coin-known) and [a small meme coin](https://wallet-watchdog.vercel.app/?mode=coin&sample=coin-thin).
 
 ## What you get
 
@@ -48,7 +47,7 @@ Paste a coin's address and get a verdict: **Likely a scam**, **High risk**, **Th
 
 - **The checklist**: is it the real coin or a copycat (matched by address, never by name)? Scam bait in its name? A honeypot? Are buyers waiting? Can someone freeze it or create more? How old is it, and who holds it? Each answer shows its source, and missing data says "Not known".
 - **"If you bought $1,000 and sold it all at once"**: what you'd get back at today's price, for $100, $1,000 or $10,000, worked out from the buyers waiting in its pools.
-- **Three real examples**: a well-known coin (JUP), a small meme coin with few buyers (WEN), and a copycat using the WIF ticker, found in a real wallet.
+- **Real examples**: a copycat using the WIF ticker, found in a real wallet (behind **See an example**), plus a well-known coin (JUP) and a small meme coin with few buyers (WEN), each a link away.
 
 ![COIN CHECK in the dark theme: a coin using the WIF ticker is marked "Likely a scam" because its address isn't dogwifhat's. 2 checks fail, 1 is a watch, 7 pass and 1 is not known. Putting in $1,000 and selling at once would bring back about $501.](docs/screenshots/3-coin-check.png)
 

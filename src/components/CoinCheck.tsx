@@ -6,7 +6,7 @@ import {
   Search, ShieldCheck, TriangleAlert, Zap, type LucideIcon,
 } from "lucide-react";
 import { analyzeCoin, BUY_AMOUNTS, COIN_METHOD, type CheckStatus, type CoinVerdict } from "@/lib/coin";
-import { COIN_SAMPLES, DEFAULT_COIN_SAMPLE_ID, coinSampleById } from "@/lib/coinSamples";
+import { DEFAULT_COIN_SAMPLE_ID, coinSampleById } from "@/lib/coinSamples";
 import { pct, price, usd, utcStamp } from "@/lib/format";
 import { checkAddressInput, looksSecret, SECRET_WARNING } from "@/lib/input";
 import { solscanToken } from "@/lib/links";
@@ -45,10 +45,10 @@ const CHECK: Record<CheckStatus, { label: string; color: string; Icon: LucideIco
   unknown: { label: "Not known", color: "var(--faint)", Icon: CircleHelp },
 };
 
-export function readCoinReq(q: URLSearchParams): { req: CoinReq; address: string } {
+export function readCoinReq(q: URLSearchParams): { req: CoinReq; address: string; started: boolean } {
   const address = q.get("address")?.trim() ?? "";
-  if (address && !checkAddressInput(address)) return { req: { kind: "live", address }, address };
-  return { req: { kind: "sample", id: coinSampleById(q.get("sample"))?.id ?? DEFAULT_COIN_SAMPLE_ID }, address: "" };
+  if (address && !checkAddressInput(address)) return { req: { kind: "live", address }, address, started: true };
+  return { req: { kind: "sample", id: coinSampleById(q.get("sample"))?.id ?? DEFAULT_COIN_SAMPLE_ID }, address: "", started: q.has("sample") };
 }
 
 async function fetchCoin(req: CoinReq): Promise<CoinReport> {
@@ -71,8 +71,10 @@ async function fetchCoin(req: CoinReq): Promise<CoinReport> {
   return cleanCoinReport(body);
 }
 
-export default function CoinCheck({ initial, modeSwitch }: { initial: { req: CoinReq; address: string }; modeSwitch: ReactNode }) {
+export default function CoinCheck({ initial, modeSwitch }: { initial: { req: CoinReq; address: string; started: boolean }; modeSwitch: ReactNode }) {
   const [req, setReq] = useState<CoinReq>(initial.req);
+  // The page opens clean: no result until the visitor checks a coin or asks for the example.
+  const [started, setStarted] = useState<boolean>(initial.started);
   const [input, setInput] = useState(initial.address);
   const [inputError, setInputError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ req: CoinReq; report: CoinReport } | null>(null);
@@ -111,6 +113,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
     setInputError(null);
     setInput(address);
     setReq({ kind: "live", address });
+    setStarted(true);
     showResult();
   };
   const submit = () => {
@@ -131,6 +134,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
     setInput(value);
   };
   const pickSample = (id: string) => {
+    setStarted(true);
     setInputError(null);
     if (req.kind === "sample" && req.id === id && !error) return;
     setReq({ kind: "sample", id });
@@ -173,12 +177,9 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
         {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
         <div className="wc-finder-row">
           <div className="wc-chips">
-            <span>Try a real coin:</span>
-            {COIN_SAMPLES.map((s) => (
-              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
-                {s.label}
-              </button>
-            ))}
+            <button type="button" className="wc-link wc-example-link" onClick={() => pickSample(DEFAULT_COIN_SAMPLE_ID)}>
+              No coin in mind? See an example
+            </button>
           </div>
           <details className="wc-help">
             <summary><CircleHelp size={14} aria-hidden="true" /> Where do I find a coin&apos;s address?</summary>
@@ -189,13 +190,13 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
         <FinePrint />
       </section>
 
-      {c && report && h && (
+      {started && c && report && h && (
         <div className={busy ? "wc-busy" : ""}>
           <section className="wc-head" aria-label="About this check">
             <div className="wc-head-top">
               <div className="wc-head-who">
                 {report.sample
-                  ? <span className="wc-tag"><Zap size={13} aria-hidden="true" /> Example: {report.sample.label}</span>
+                  ? <span className="wc-tag"><Zap size={13} aria-hidden="true" /> Example coin: {report.sample.label}</span>
                   : <span className="wc-tag"><Check size={13} aria-hidden="true" /> Live check</span>}
                 <code className="wc-addr" title={report.address}>{shortAddress(report.address)}</code>
                 {solscan && (
@@ -227,7 +228,17 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
       )}
 
       <div className={`wc-overview ${busy && c && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
-        {liveBusy ? (
+        {!started ? (
+          <section className="wc-card wc-welcome">
+            <h2 className="wc-card-h">Paste a coin&apos;s address above to see:</h2>
+            <ul className="wc-welcome-list">
+              <li><b>Is it the real coin or a copycat?</b><span>matched by address, never by name</span></li>
+              <li><b>Could you sell it again?</b><span>buyers waiting, honeypot check, what $1,000 would get back</span></li>
+              <li><b>Who controls it</b><span>freeze and mint powers, the biggest holders, how old it is</span></li>
+            </ul>
+            <p className="wc-card-s">Read-only. Every number shows where it came from.</p>
+          </section>
+        ) : liveBusy ? (
           <ScanCards key={req.address} what="coin" address={req.address} steps={STEPS} />
         ) : c && h && v && e && report ? (
           <>
@@ -351,7 +362,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
       </div>
 
 
-      {c && report && h && (
+      {started && c && report && h && (
         <div className={busy ? "wc-busy" : ""}>
 
           <DetailTabs

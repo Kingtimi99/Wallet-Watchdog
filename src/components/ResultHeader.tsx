@@ -52,7 +52,7 @@ export default function ResultHeader({
       <div className="wc-head-top">
         <div className="wc-head-who">
           {report.sample ? (
-            <span className="wc-tag"><Zap size={13} aria-hidden="true" /> Example: {report.sample.label}</span>
+            <span className="wc-tag"><Zap size={13} aria-hidden="true" /> Example wallet, not yours: {report.sample.label}</span>
           ) : (
             <span className="wc-tag"><Check size={13} aria-hidden="true" /> Live check</span>
           )}

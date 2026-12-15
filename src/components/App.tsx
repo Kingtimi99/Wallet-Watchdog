@@ -9,7 +9,7 @@ import { checkAddressInput, looksSecret, SECRET_WARNING, SOLANA_ADDRESS } from "
 import {
   PERSONAL_PRESETS, TREASURY_PRESETS, decodePolicy, encodePolicy, evaluate, topFixes, type Policy, type Preset,
 } from "@/lib/policy";
-import { DEFAULT_SAMPLE_ID, SAMPLES, sampleById } from "@/lib/samples";
+import { DEFAULT_SAMPLE_ID, sampleById } from "@/lib/samples";
 import { cleanReport } from "@/lib/text";
 import { shortAddress } from "@/lib/tokens";
 import type { ReportError, WalletReport } from "@/lib/types";
@@ -63,7 +63,8 @@ function readUrl() {
   };
   const policies: Record<Mode, PolicyState> = { personal: start("personal"), treasury: start("treasury") };
   if (fromLink) policies[mode] = { presetId: matchPreset(mode, fromLink), policy: fromLink };
-  return { screen, coin, mode, req, policies, address: live ? address : "" };
+  const started = live || q.has("sample");
+  return { screen, coin, mode, req, policies, address: live ? address : "", started };
 }
 
 async function fetchReport(req: Req): Promise<WalletReport> {
@@ -97,6 +98,8 @@ export default function App() {
     if (m !== "coin") setModeState(m);
   };
   const [req, setReq] = useState<Req>(init.req);
+  // The page opens clean: no result until the visitor checks a wallet or asks for the example.
+  const [started, setStarted] = useState<boolean>(init.started);
   const [input, setInput] = useState(init.address);
   const [inputError, setInputError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ req: Req; report: WalletReport; prev: Snapshot | null } | null>(null);
@@ -174,6 +177,7 @@ export default function App() {
     setInputError(null);
     setInput(address);
     setReq({ kind: "live", address });
+    setStarted(true);
     showResult();
   };
   const submit = () => {
@@ -196,6 +200,7 @@ export default function App() {
   };
   const pickSample = (id: string) => {
     setInputError(null);
+    setStarted(true);
     if (req.kind === "sample" && req.id === id && !error) return;
     setReq({ kind: "sample", id });
   };
@@ -275,12 +280,9 @@ export default function App() {
         {(inputError || error) && <div className="wc-err" role="alert">{inputError ?? error}</div>}
         <div className="wc-finder-row">
           <div className="wc-chips">
-            <span>Try a real wallet:</span>
-            {SAMPLES.map((s) => (
-              <button key={s.id} type="button" className="wc-ch" aria-pressed={req.kind === "sample" && req.id === s.id} title={s.blurb} onClick={() => pickSample(s.id)}>
-                {s.label}
-              </button>
-            ))}
+            <button type="button" className="wc-link wc-example-link" onClick={() => pickSample(DEFAULT_SAMPLE_ID)}>
+              No wallet handy? See an example
+            </button>
           </div>
           {!treasury && (
             <details className="wc-help">
@@ -310,7 +312,7 @@ export default function App() {
         <FinePrint />
       </section>
 
-      {sections && report && a && (
+      {started && sections && report && a && (
         <div className={busy ? "wc-busy" : ""}>
           <ResultHeader
             report={report} a={a} prev={loaded?.prev ?? null} live={loaded?.req.kind === "live"}
@@ -322,7 +324,17 @@ export default function App() {
       )}
 
       <div className={`wc-overview ${busy && a && !liveBusy ? "wc-busy" : ""}`} aria-busy={busy}>
-          {liveBusy ? (
+          {!started ? (
+            <section className="wc-card wc-welcome">
+              <h2 className="wc-card-h">Paste your wallet address above to see:</h2>
+              <ul className="wc-welcome-list">
+                <li><b>A health score out of 100</b><span>and the five things it&apos;s made of</span></li>
+                <li><b>What you&apos;d really get if you sold everything</b><span>not just the number on screen</span></li>
+                <li><b>Red flags and what to fix first</b><span>copycats, coins nobody is buying, coins someone can freeze</span></li>
+              </ul>
+              <p className="wc-card-s">Read-only. It never connects to your wallet, and every number shows where it came from.</p>
+            </section>
+          ) : liveBusy ? (
             <ScanCards key={req.address} what="wallet" address={req.address} steps={STEPS} />
           ) : a && report ? (
             a.hasValue ? <WalletOverview a={a} fetchedAt={report.fetchedAt} /> : (
@@ -346,7 +358,7 @@ export default function App() {
       </div>
 
 
-      {sections && report && a && (
+      {started && sections && report && a && (
         <div className={busy ? "wc-busy" : ""}>
           <DetailTabs key={mode} tabs={tabs} label="Details" />
         </div>
