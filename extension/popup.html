@@ -8,8 +8,8 @@
 </head>
 <body>
   <header class="top">
-    <img src="icon.svg" alt="" width="28" height="28">
-    <span class="brand">Wallet <b>Watchdog</b></span>
+    <img src="icon.svg" alt="" width="30" height="30">
+    <span class="brand">Wallet <b>Watchdog</b><small>Check a Solana coin or wallet before you trust it</small></span>
     <a id="settings" class="gear" href="#" title="Settings" aria-label="Settings">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
     </a>
@@ -47,8 +47,12 @@
     </section>
 
     <section id="none" class="none" hidden>
-      <p class="lead">No coin or wallet on this page.</p>
-      <p class="hint">Open a coin on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, or paste an address below.</p>
+      <p class="lead">No coin or wallet on this page</p>
+      <p class="hint">Open a coin on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal and click the dog again. Or try one now:</p>
+      <div class="try">
+        <button type="button" class="ex" data-address="8fSUpBWPzpjGG1kuJFxayj7SEx6JHgznLPiMqPxkpump"><b>A copycat coin</b><span>Fake WIF, caught by its address</span></button>
+        <button type="button" class="ex" data-address="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"><b>The real WIF</b><span>A well-known meme coin</span></button>
+      </div>
     </section>
 
     <form id="paste" class="paste" autocomplete="off" novalidate>

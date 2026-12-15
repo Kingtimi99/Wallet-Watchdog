@@ -58,6 +58,7 @@ async function check(found) {
   }
   $("r-pill").textContent = v.title;
   $("r-pill").className = `pill ${v.tone}`;
+  $("result").className = `result ${v.tone}`;
   $("r-sub").textContent = v.sub;
   $("r-text").textContent = v.text;
   $("r-lines").replaceChildren(...v.lines.map((l) => el("li", l.tone, l.text)));
@@ -126,6 +127,9 @@ $("paste").addEventListener("submit", (e) => {
   say("");
   check({ address: text, kind });
 });
+
+// One-click examples on the empty screen.
+document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => check({ address: b.dataset.address, kind: "coin" })));
 
 $("r-open").addEventListener("click", () => openSite(current));
 $("oops-open").addEventListener("click", () => openSite(current));
