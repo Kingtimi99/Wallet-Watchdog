@@ -120,3 +120,5 @@ button:focus-visible, input:focus-visible, .gear:focus-visible { outline: 2px so
 #w-list .tdot.bad { background: var(--bad); } #w-list .tdot.warn { background: #d99a00; } #w-list .tdot.ok { background: var(--acc); }
 #w-list .wl { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #w-list .wc { color: var(--mute); font-size: 11.5px; white-space: nowrap; }
+
+.ex-link { display: block; margin: 10px auto 0; font-size: 12.5px; }

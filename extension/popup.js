@@ -137,8 +137,8 @@ $("paste").addEventListener("submit", (e) => {
   check({ address: text, kind });
 });
 
-// One-click examples on the empty screen.
-document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => check({ address: b.dataset.address, kind: "coin" })));
+// One quiet example link under the paste box (an example only shows when asked for).
+document.querySelectorAll(".ex-link").forEach((b) => b.addEventListener("click", () => check({ address: b.dataset.address, kind: "coin" })));
 
 $("r-open").addEventListener("click", () => openSite(current));
 $("oops-open").addEventListener("click", () => openSite(current));
