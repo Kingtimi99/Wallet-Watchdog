@@ -6,7 +6,7 @@ Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer A
 
 **Live demo:** https://wallet-watchdog.vercel.app · **Telegram bot:** [@Wallet_watchdogbot](https://t.me/Wallet_watchdogbot) · **Browser extension:** [install steps](#browser-extension)
 
-<!-- Demo video: add the link here once it is recorded: · **Demo video:** https://... -->
+**Demo video (1:30):** [docs/demo.mp4](docs/demo.mp4)
 
 ![The first screen: a meme-coin wallet scores 30 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
 

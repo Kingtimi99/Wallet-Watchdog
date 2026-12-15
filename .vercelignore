@@ -3,3 +3,5 @@
 .env
 .next
 node_modules
+# The demo video lives in the repo, not on the site.
+docs/demo.mp4
