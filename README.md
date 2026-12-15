@@ -21,7 +21,7 @@ Beginners also can't easily tell a copycat "USDC" from the real one, or know tha
 1. Open the live demo. It starts on a **real meme-coin wallet**, so you see a full result before typing anything.
 2. Click **Staked-SOL saver** or **Big mixed wallet** to compare two very different real wallets.
 3. Paste any Solana wallet address and press **Check wallet** for a live check. It takes a few seconds.
-4. Switch to **TREASURY** to test the wallet against a policy and download a dated audit report.
+4. Under the result, open **Your rules** to test the wallet against your own limits, or **Audit report** to download a dated report.
 5. Switch to **COIN CHECK** and click **A copycat** to see a fake WIF caught by its address.
 
 The examples (three wallets, three coins) are real, saved from the live API, and each one shows when it was fetched. They load instantly and work without an API key.
@@ -50,7 +50,9 @@ Paste a coin's address and get a verdict: **Likely a scam**, **High risk**, **Th
 - **"If you bought $1,000 and sold it all at once"**: what you'd get back at today's price, for $100, $1,000 or $10,000, worked out from the buyers waiting in its pools.
 - **Three real examples**: a well-known coin (JUP), a small meme coin with few buyers (WEN), and a copycat using the WIF ticker, found in a real wallet.
 
-### TREASURY: DAOs, teams and funds
+### For teams and experts: rules and an audit report
+
+These live in the wallet's detail tabs (**Your rules** and **Audit report**). Old treasury links (`?mode=treasury`) still open the treasury presets.
 
 - **Policy check**: start from the Conservative or Growth preset, or set your own limits. Add your monthly spending to see how many months the dollar coins cover.
 - **Pass, Fail or Can't tell** for each rule, with the evidence behind it and a fix. When data is missing the rule says "Can't tell" instead of guessing.
@@ -199,7 +201,8 @@ For Chrome, Brave and Edge. It checks a coin or wallet from wherever you're look
 
 - **Toolbar button:** on a coin or wallet page on pump.fun, DexScreener, Birdeye, Jupiter, Solscan or GeckoTerminal, click the Wallet Watchdog button. The popup checks it straight away and shows the verdict: scam warnings, what you'd get back if you sold, the price, and the CoinGecko sources with their times. **Open the full check** takes you to the site for every detail. You can also paste an address or link.
 - **Right-click:** highlight a contract address anywhere (a post on X, a Telegram Web chat), right-click and choose **Check with Wallet Watchdog**. The verdict opens in the same popup (a bare address is tried as a coin first, then as a wallet). It also works on links and on the page itself.
-- **Minimal permissions:** `activeTab`, `contextMenus` and `storage`. It reads nothing until you click it, and then only the address of the tab you're on, never the page. It can't see other tabs or your browsing. A pasted recovery phrase is cleared at once.
+- **Price alerts:** after a check, choose **Alert me if it drops 10%, 20% or 30%** and click **Watch** (up to 5 coins or wallets). Every 30 minutes, while your browser is open, it re-checks them and shows a notification if the price (or the wallet's value) fell past your limit, or if a coin got a red flag. Click the notification to open the full check. It only warns you: it never sells or moves anything.
+- **Few permissions:** `activeTab`, `contextMenus`, `storage`, plus `alarms` and `notifications` for the alerts. It reads nothing until you click it, and then only the address of the tab you're on, never the page. It can't see other tabs or your browsing. A pasted recovery phrase is cleared at once.
 - DexScreener and GeckoTerminal links point to a trading pool rather than the coin. The site looks up the pool's coin through CoinGecko and says so in the report.
 
 **Install it** (until it's in the Chrome Web Store):
@@ -263,7 +266,7 @@ How each protection works, how it was tested, and how to report a problem: [SECU
 
 ## What's next
 
-- **Price alerts.** Pick a wallet and a drop, for example 20%, and get a message when its value falls that far: as a notification from the browser extension, or from the Telegram bot. It stays read-only, so it warns you and you decide whether to sell. It's an alert, not an automatic stop-loss.
+- **Price alerts in Telegram.** The browser extension already has them. Next, the bot: `/watch <address> 20%` and it messages you when the coin or wallet falls that far, even with your computer off. It stays read-only: it warns you, you decide whether to sell.
 
 ## Credits
 

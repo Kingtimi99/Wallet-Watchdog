@@ -100,3 +100,23 @@ button:focus-visible, input:focus-visible, .gear:focus-visible { outline: 2px so
   .pill.ok { background: #0f3324; color: #7ee2b0; }
   .lines .warn::before { color: #ffd27a; }
 }
+
+/* Price alerts */
+.wbox { border-top: 1px dashed var(--line); padding-top: 8px; }
+.w-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
+.w-row label { color: var(--mute); font-weight: 600; }
+.w-row select { font: inherit; padding: 3px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--tx); }
+.small { flex: 0 0 auto; padding: 4px 12px; font-size: 12.5px; margin-left: auto; }
+.w-on-text { font-weight: 600; flex: 1; }
+.w-note { margin: 6px 0 0; font-size: 12px; color: var(--mute); }
+.watching { display: grid; gap: 6px; }
+.w-h { margin: 0; font-size: 12px; font-weight: 700; color: var(--mute); display: flex; gap: 6px; align-items: baseline; }
+.w-every { margin-left: auto; font-weight: 500; color: var(--faint); }
+#w-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#w-list button { width: 100%; display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; text-align: left;
+  padding: 8px 10px; border: 1px solid var(--line); background: var(--sunk); color: var(--tx); font-size: 12.5px; }
+#w-list button:hover { border-color: var(--acc); }
+#w-list .tdot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+#w-list .tdot.bad { background: var(--bad); } #w-list .tdot.warn { background: #d99a00; } #w-list .tdot.ok { background: var(--acc); }
+#w-list .wl { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#w-list .wc { color: var(--mute); font-size: 11.5px; white-space: nowrap; }

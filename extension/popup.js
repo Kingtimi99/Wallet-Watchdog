@@ -1,13 +1,16 @@
 import { getSite } from "./config.js";
 import { detect, isAddress, looksSecret, reportUrl } from "./detect.js";
 import { summaryUrl, view } from "./verdict.js";
+import { addEntry, changeText, MAX_WATCH, newEntry } from "./watch.js";
 
 const $ = (id) => document.getElementById(id);
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-6)}`;
-const SECTIONS = ["found", "none", "busy", "result", "oops", "paste"];
+const SECTIONS = ["found", "none", "busy", "result", "oops", "paste", "watching"];
+let watchList = []; // what you asked to be alerted about (chrome.storage.local)
 let pageFound = null; // the coin or wallet on the tab you are on, kept in view while it is checked
 const show = (...ids) => {
   if (pageFound && current === pageFound && !ids.includes("paste")) ids.push("found");
+  if (watchList.length && (ids.includes("none") || ids.includes("result") || (ids.includes("paste") && !ids.includes("oops")))) ids.push("watching");
   SECTIONS.forEach((id) => ($(id).hidden = !ids.includes(id)));
 };
 
@@ -26,6 +29,7 @@ function el(tag, cls, text) {
 }
 
 let current = null; // the address being shown, for "Open the full report"
+let lastSummary = null; // the answer behind the verdict on screen, for "Watch"
 let run = 0; // so a slow earlier answer can't replace a newer one
 
 async function check(found) {
@@ -46,6 +50,7 @@ async function check(found) {
     }
     const body = await res.json().catch(() => null);
     v = res.ok ? view(body) : null;
+    if (v) lastSummary = body;
     if (!v) error = typeof body?.error === "string" ? body.error.slice(0, 200) : "The check didn't work this time.";
   } catch {
     error = "Couldn't reach Wallet Watchdog. Check your connection and try again.";
@@ -74,9 +79,13 @@ async function check(found) {
   );
   $("r-open").textContent = found.kind === "wallet" ? "Open the full report" : "Open the full check";
   if (found === pageFound) $("found-kind").textContent = found.kind === "wallet" ? "Wallet" : "Coin";
+  renderWatchBox();
   show("result");
   $("r-open").focus();
 }
+
+watchList = await loadWatch();
+renderWatching();
 
 // An address you right-clicked (handed over by background.js), used once and only if it's fresh.
 const { pending } = await chrome.storage.session.get("pending").catch(() => ({}));
@@ -138,6 +147,56 @@ $("r-again").addEventListener("click", () => {
   $("addr").value = "";
   show("paste");
   $("addr").focus();
+});
+
+// ---------- Price alerts ----------
+async function loadWatch() {
+  const { watch = [] } = await chrome.storage.local.get("watch").catch(() => ({}));
+  return Array.isArray(watch) ? watch : [];
+}
+async function saveWatch(list) {
+  watchList = list;
+  await chrome.storage.local.set({ watch: list });
+  chrome.runtime.sendMessage({ type: "watch-changed" }).catch(() => {});
+  renderWatching();
+  renderWatchBox();
+  if (!$("result").hidden || !$("none").hidden) $("watching").hidden = !list.length;
+}
+function renderWatchBox() {
+  const s = lastSummary;
+  const on = s && watchList.find((e) => e.address === s.address);
+  $("w-off").hidden = Boolean(on);
+  $("w-on").hidden = !on;
+  $("w-on-text").textContent = on ? `Watching · alert at −${on.dropPct}%` : "";
+  const noValue = s && !(s.kind === "wallet" ? s.screenUsd > 0 : s.priceUsd > 0);
+  $("w-note").hidden = !(on || noValue);
+  $("w-note").textContent = noValue
+    ? "There's no price to follow, so you'd only be alerted if it gets a red flag."
+    : on ? "Checked every 30 minutes while your browser is open. It only warns you: it never sells." : "";
+}
+function renderWatching() {
+  $("w-count").textContent = `(${watchList.length}/${MAX_WATCH})`;
+  $("w-list").replaceChildren(...watchList.map((e) => {
+    const b = el("button", null);
+    b.type = "button";
+    b.title = `Check ${e.address}`;
+    b.append(el("span", `tdot ${e.tone}`), el("span", "wl", e.label), el("span", "wc", changeText(e) || e.title));
+    b.addEventListener("click", () => check({ address: e.address, kind: e.kind }));
+    const li = el("li", null);
+    li.append(b);
+    return li;
+  }));
+}
+
+$("w-add").addEventListener("click", async () => {
+  const entry = newEntry(lastSummary, Number($("w-drop").value));
+  if (!entry) return;
+  const full = watchList.length >= MAX_WATCH && !watchList.some((e) => e.address === entry.address);
+  await saveWatch(addEntry(watchList, entry));
+  if (full) { $("w-note").hidden = false; $("w-note").textContent = `You can watch ${MAX_WATCH} at a time, so the oldest was dropped.`; }
+});
+$("w-stop").addEventListener("click", async () => {
+  await saveWatch(watchList.filter((e) => e.address !== lastSummary?.address));
 });
 
 $("settings").addEventListener("click", (e) => {

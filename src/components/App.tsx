@@ -235,13 +235,14 @@ export default function App() {
   } as const;
   const order: (keyof NonNullable<typeof sections>)[] = treasury
     ? ["rules", "audit", "fixes", "money", "holdings", "score", "method"]
-    : ["fixes", "money", "holdings", "rules", "score", "method"];
+    : ["fixes", "money", "holdings", "rules", "score", "audit", "method"];
   const tabs: DetailTab[] = sections ? order.map((k) => ({ ...tabFor[k], node: sections[k] })) : [];
 
   const modeSwitch = (
     <div className="wc-seg" role="group" aria-label="What do you want to check?">
       <button type="button" aria-pressed={screen === "personal"} onClick={() => setMode("personal")}><User size={14} aria-hidden="true" /> My wallet</button>
-      <button type="button" aria-pressed={screen === "treasury"} onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> Treasury</button>
+      {/* Treasury mode stays reachable by its old links, but isn't on the menu: rules and the audit report live in the wallet's tabs. */}
+      {screen === "treasury" && <button type="button" aria-pressed="true" onClick={() => setMode("treasury")}><Landmark size={14} aria-hidden="true" /> Treasury</button>}
       <button type="button" aria-pressed={screen === "coin"} onClick={() => setMode("coin")}><Coins size={14} aria-hidden="true" /> Coin check</button>
     </div>
   );

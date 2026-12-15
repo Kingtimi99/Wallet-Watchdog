@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Coins, Landmark, Search, User } from "lucide-react";
+import { Coins, Search, User } from "lucide-react";
 import App from "@/components/App";
 import FinePrint from "@/components/Fine";
 import Hero from "@/components/Hero";
@@ -15,7 +15,6 @@ function HeroPlaceholder() {
       modeSwitch={
         <div className="wc-seg" aria-hidden="true">
           <button type="button" aria-pressed="true" disabled><User size={14} /> My wallet</button>
-          <button type="button" aria-pressed="false" disabled><Landmark size={14} /> Treasury</button>
           <button type="button" aria-pressed="false" disabled><Coins size={14} /> Coin check</button>
         </div>
       }

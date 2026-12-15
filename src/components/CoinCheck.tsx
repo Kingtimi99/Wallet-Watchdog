@@ -22,6 +22,7 @@ import Avatar from "./Avatar";
 import { Chip, type Tone } from "./HealthCard";
 import ScanCards, { showResult } from "./Scan";
 import { MethodSection } from "./Sections";
+import ExampleNote from "./ExampleNote";
 import Src, { SourcesProvider } from "./Src";
 
 // "Check a coin before you buy it": paste a coin's address and get a plain verdict, a checklist,
@@ -192,6 +193,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
       {c && report && h && (
         <div className={busy ? "wc-busy" : ""}>
           <section className="wc-head" aria-label="About this check">
+            {report.sample && <ExampleNote what="coin" fetchedAt={report.fetchedAt} />}
             <div className="wc-head-top">
               <div className="wc-head-who">
                 {report.sample
@@ -218,7 +220,7 @@ export default function CoinCheck({ initial, modeSwitch }: { initial: { req: Coi
             </div>
             <p className="wc-head-when">
               {report.sample
-                ? <>Real coin, saved from the CoinGecko API on <b>{utcStamp(report.fetchedAt)}</b>. {report.sample.blurb}</>
+                ? <>{report.sample.blurb}</>
                 : <>Fetched from the CoinGecko API at <b>{utcStamp(report.fetchedAt)}</b>.</>}
             </p>
             {report.notes.length > 0 && <ul className="wc-notes">{report.notes.map((n) => <li key={n}>{n}</li>)}</ul>}

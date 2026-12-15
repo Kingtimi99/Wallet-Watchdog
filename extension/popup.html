@@ -37,6 +37,20 @@
         <summary id="r-stamp"></summary>
         <ul id="r-sources"></ul>
       </details>
+      <div id="w-box" class="wbox">
+        <div id="w-off" class="w-row">
+          <span class="bell" aria-hidden="true">🔔</span>
+          <label for="w-drop">Alert me if it drops</label>
+          <select id="w-drop"><option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option></select>
+          <button id="w-add" class="alt small" type="button">Watch</button>
+        </div>
+        <div id="w-on" class="w-row" hidden>
+          <span class="bell" aria-hidden="true">🔔</span>
+          <span id="w-on-text" class="w-on-text"></span>
+          <button id="w-stop" class="link" type="button">Stop</button>
+        </div>
+        <p id="w-note" class="w-note" hidden></p>
+      </div>
       <button id="r-open" class="go" type="button">Open the full report</button>
       <button id="r-again" class="link" type="button">Check another address</button>
     </section>
@@ -53,6 +67,11 @@
         <button type="button" class="ex" data-address="8fSUpBWPzpjGG1kuJFxayj7SEx6JHgznLPiMqPxkpump"><b>A copycat coin</b><span>Fake WIF, caught by its address</span></button>
         <button type="button" class="ex" data-address="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"><b>The real WIF</b><span>A well-known meme coin</span></button>
       </div>
+    </section>
+
+    <section id="watching" class="watching" hidden>
+      <p class="w-h">Watching <span id="w-count"></span><span class="w-every">checked every 30 min</span></p>
+      <ul id="w-list"></ul>
     </section>
 
     <form id="paste" class="paste" autocomplete="off" novalidate>
