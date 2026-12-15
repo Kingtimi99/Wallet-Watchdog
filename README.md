@@ -8,7 +8,7 @@ Built for the **Long Tail hackathon** (CoinGecko API × Superteam), **Consumer A
 
 **Demo video (1:30):** [docs/demo.mp4](docs/demo.mp4)
 
-![The first screen: a meme-coin wallet scores 30 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
+![The first screen: a meme-coin wallet scores 28 out of 100, "At risk". Selling everything today would likely bring about $19,208, not the $33,970 on screen.](docs/screenshots/1-health-check.png)
 
 ## Why
 
@@ -50,6 +50,8 @@ Paste a coin's address and get a verdict: **Likely a scam**, **High risk**, **Th
 - **"If you bought $1,000 and sold it all at once"**: what you'd get back at today's price, for $100, $1,000 or $10,000, worked out from the buyers waiting in its pools.
 - **Three real examples**: a well-known coin (JUP), a small meme coin with few buyers (WEN), and a copycat using the WIF ticker, found in a real wallet.
 
+![COIN CHECK in the dark theme: a coin using the WIF ticker is marked "Likely a scam" because its address isn't dogwifhat's. 2 checks fail, 1 is a watch, 7 pass and 1 is not known. Putting in $1,000 and selling at once would bring back about $501.](docs/screenshots/3-coin-check.png)
+
 ### For teams and experts: rules and an audit report
 
 These live in the wallet's detail tabs (**Your rules** and **Audit report**). Old treasury links (`?mode=treasury`) still open the treasury presets.
@@ -58,8 +60,6 @@ These live in the wallet's detail tabs (**Your rules** and **Audit report**). Ol
 - **Pass, Fail or Can't tell** for each rule, with the evidence behind it and a fix. When data is missing the rule says "Can't tell" instead of guessing.
 - **A dated audit report**: download a Markdown report plus a JSON evidence file. The evidence file holds every finding and the CoinGecko data behind it. Its SHA-256 fingerprint appears on screen and in the report, so anyone can check that the file wasn't edited. You can also print the report or save it as a PDF.
 - **A share link** that reopens the same wallet, policy and spending.
-
-![Treasury mode in the dark theme: a Growth treasury policy with $250,000 of monthly spending. 3 rules pass and 6 fail, each with its evidence and a fix.](docs/screenshots/3-treasury-audit.png)
 
 ### Every number shows its source
 
