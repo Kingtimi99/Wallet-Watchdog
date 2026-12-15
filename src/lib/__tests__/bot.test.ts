@@ -112,3 +112,19 @@ describe("replies", () => {
     expect(failReply("notfound", WIF).text).not.toContain(WIF);
   });
 });
+
+describe("clearer replies", () => {
+  it("splits a coin reply into short sections with one tip", () => {
+    const r = coinReply(coinReport(coin("GOOD", 999_000, { address: WIF })), SITE);
+    for (const part of ["<b>What we found</b>", "<b>If you buy $1,000</b>", "<b>The coin</b>", "👉 <b>What to do:</b>"]) expect(r.text).toContain(part);
+    expect(r.text).toMatch(/\d+ years? old/);
+    expect(strayTags(r.text)).toBeNull();
+  });
+  it("explains a wallet's score part by part and gives a first fix", () => {
+    const r = walletReply(report([token("MEME", 1_000, 2_000)]), SITE);
+    expect(r.text).toContain("<b>Why this score</b>");
+    expect(r.text).toContain("No dollar coins to fall back on");
+    expect(r.text).toContain("👉 <b>First fix:</b>");
+    expect(strayTags(r.text)).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
-import { analyze } from "./analyze";
+import { analyze, type ScorePartId } from "./analyze";
 import { analyzeCoin, type CheckStatus, type CoinVerdict } from "./coin";
-import { pct, price, usd, utcStamp } from "./format";
+import { dayLabel, pct, plural, price, usd, utcStamp } from "./format";
 import { SOLANA_ADDRESS } from "./input";
 import { topFlags } from "./present";
 import { shortAddress } from "./tokens";
@@ -56,7 +56,7 @@ export type BotReply = { text: string; button: { text: string; url: string } | n
 
 const link = (site: string | null, q: string) => (site ? `${site.replace(/\/+$/, "")}/?${q}` : null);
 
-/** A coin check, as a Telegram message. */
+/** A coin check, as a Telegram message: verdict, what we found, what selling would get you, a few facts, one tip. */
 export function coinReply(r: CoinReport, site: string | null, buyUsd = 1_000): BotReply {
   const c = analyzeCoin(r, buyUsd);
   const h = r.coin;
@@ -64,34 +64,59 @@ export function coinReply(r: CoinReport, site: string | null, buyUsd = 1_000): B
   lines.push(`${COIN_ICON[c.verdict]} <b>${COIN_LABEL[c.verdict]}</b> · <b>${esc(h.symbol)}</b> ${esc(h.name)}`);
   lines.push(`<code>${esc(r.address)}</code>`);
   lines.push("");
-  lines.push(`${esc(c.headline)}. ${esc(c.summary)}`);
+  lines.push(esc(
+    c.verdict === "caution" ? "No red flags, but check the warnings below before you buy."
+      : c.verdict === "risky" && !c.bad.length ? "It fails a check below. Think twice."
+      : c.summary,
+  ));
+
+  lines.push("", "<b>What we found</b>");
   const issues = c.checks.filter((k) => k.status === "fail" || k.status === "warn").slice(0, 5);
-  if (issues.length) {
-    lines.push("");
-    for (const k of issues) lines.push(`${CHECK_ICON[k.status]} ${esc(k.label)}: ${esc(k.value)}`);
-  }
+  for (const k of issues) lines.push(`${CHECK_ICON[k.status]} ${esc(k.label)}: ${esc(k.value)}`);
   const passed = c.checks.filter((k) => k.status === "pass").length;
   const unknown = c.checks.filter((k) => k.status === "unknown").length;
-  lines.push(`✅ ${passed} passed${unknown ? ` · ❔ ${unknown} not known` : ""}`);
+  lines.push(`✅ ${passed} ${passed === 1 ? "check" : "checks"} passed${unknown ? ` · ❔ ${unknown} not known` : ""}`);
+
   const e = c.row.exit;
-  lines.push("");
+  lines.push("", `<b>If you buy ${usd(buyUsd)}</b>`);
   if (e.proceedsUsd !== null) {
-    const slide = e.slidePct !== null && e.slidePct > 0.05 ? ` (−${pct(e.slidePct, 1)})` : "";
-    lines.push(`💵 Buy ${usd(buyUsd)} and sell it all at once: about <b>${usd(e.proceedsUsd)}</b>${slide}`);
+    const loss = e.slidePct !== null && e.slidePct > 0.05 ? `, a ${pct(e.slidePct, 1)} loss` : ", about what you paid";
+    lines.push(`💵 Selling it all at once gets back about <b>${usd(e.proceedsUsd)}</b>${loss}.`);
   } else {
     lines.push(`💵 ${esc(e.note)}`);
   }
-  if (r.priceUsd !== null) lines.push(`Price ${price(r.priceUsd)}${r.volume24hUsd !== null ? ` · ${usd(r.volume24hUsd, { compact: true })} traded in 24h` : ""}`);
-  lines.push("");
-  lines.push(FOOT(r.fetchedAt));
+
+  const facts: string[] = [];
+  if (r.priceUsd !== null) facts.push(`Price ${price(r.priceUsd)}`);
+  if (r.volume24hUsd !== null) facts.push(`${usd(r.volume24hUsd, { compact: true })} traded in 24h`);
+  const d = c.row.ageDays;
+  if (d !== null) facts.push(d < 1 ? "less than a day old" : d < 60 ? `${plural(d, "day")} old` : d < 730 ? `${plural(Math.floor(d / 30.44), "month")} old` : `${plural(Math.floor(d / 365.25), "year")} old`);
+  if (h.safety?.holders != null) facts.push(`${h.safety.holders.toLocaleString("en-US")} holders`);
+  if (facts.length) lines.push("", "<b>The coin</b>", esc(facts.join(" · ")));
+
+  const tip =
+    c.verdict === "scam" ? c.bad.find((f) => f.fix)?.fix ?? "Don't buy it, and never open its links."
+    : c.verdict === "risky" ? c.bad.find((f) => f.fix)?.fix ?? "If you buy at all, keep it small: only what you could afford to lose."
+    : c.verdict === "caution" ? "Look closer first, and keep it small until the warnings clear."
+    : "No warning signs found. Prices can still fall, so only put in what you could afford to lose.";
+  lines.push("", `👉 <b>What to do:</b> ${esc(tip)}`);
+  lines.push("", FOOT(r.fetchedAt));
   const url = link(site, `mode=coin&address=${encodeURIComponent(r.address)}`);
   return { text: lines.join("\n"), button: url ? { text: "Open the full check", url } : null };
 }
 
 const STATUS_ICON = { healthy: "🟢", attention: "🟡", risk: "🔴" } as const;
 const STATUS_LABEL = { healthy: "Healthy", attention: "Needs attention", risk: "At risk" } as const;
+// One plain tip for the score part that lost the most points.
+const PART_TIP: Record<ScorePartId, string> = {
+  cashout: "Sell big positions in small pieces, or move some into coins that are easy to sell.",
+  spread: "Spread it out, so no single coin (or bunch of small coins) is most of the wallet.",
+  cushion: "Keep some in dollar coins like USDC, as a cushion for bad days.",
+  safety: "Shrink or sell the coins with warnings first.",
+  clutter: "Ignore the spam tokens, and never open their links.",
+};
 
-/** A wallet check, as a Telegram message. */
+/** A wallet check, as a Telegram message: score, money, why the score, warnings, one tip. */
 export function walletReply(r: WalletReport, site: string | null): BotReply {
   const a = analyze(r);
   const lines: string[] = [];
@@ -104,22 +129,31 @@ export function walletReply(r: WalletReport, site: string | null): BotReply {
     lines.push(`${STATUS_ICON[a.status]} <b>${STATUS_LABEL[a.status]}</b> · health score <b>${a.score}/100</b>`);
     lines.push(`<code>${esc(r.address)}</code>`);
     lines.push("");
-    lines.push(`${esc(a.headline)}. ${esc(a.summary)}`);
-    lines.push("");
+    lines.push(esc(a.summary));
+
+    lines.push("", "<b>The money</b>");
     const cut = a.screenUsd > 0 ? 100 - (a.cashOutUsd / a.screenUsd) * 100 : 0;
     lines.push(`💰 On screen <b>${usd(a.screenUsd)}</b> · if sold today <b>${usd(a.cashOutUsd)}</b>${cut >= 0.5 ? ` (−${pct(cut, 1)})` : ""}`);
-    // Why the score is what it is, in the wallet's own numbers.
-    if (a.hardPct >= 10) lines.push(`🐢 ${pct(a.hardPct)} of it is hard to sell quickly`);
-    if (a.biggest && a.biggest.pct >= 50) lines.push(`⚖️ ${pct(a.biggest.pct)} sits in ${esc(a.biggest.label)}`);
+    lines.push(a.stableUsd >= 1 ? `🛟 ${pct(a.stablePct)} in dollar coins (${usd(a.stableUsd)})` : "🛟 No dollar coins to fall back on");
+    if (a.badDay) lines.push(`📉 Worst day of the last 90: ${esc(dayLabel(a.badDay.date))}, −${pct(a.badDay.lossPct, 1)} (${usd(a.badDay.lossUsd)})`);
+
+    // Why the score: only the parts that lost real points, worst first.
+    const weak = a.parts.filter((p) => p.max - p.points >= p.max * 0.2).sort((x, y) => (y.max - y.points) - (x.max - x.points)).slice(0, 3);
+    lines.push("", "<b>Why this score</b>");
+    if (weak.length) for (const p of weak) lines.push(`▫️ ${esc(p.label)} <b>${Math.round(p.points)}/${p.max}</b>: ${esc(p.why)}`);
+    else lines.push("✅ Every part scores well.");
+
     const flags = topFlags(a);
     if (flags.length) {
+      lines.push("", "<b>Warnings</b>");
       for (const f of flags.slice(0, 3)) lines.push(`🚩 <b>${esc(f.names)}</b>: ${esc(f.title)}`);
       if (flags.length > 3) lines.push(`…and ${flags.length - 3} more`);
     } else {
-      lines.push("✅ No scam warnings on its coins");
+      lines.push("", "✅ No scam warnings on its coins");
     }
+    if (weak.length) lines.push("", `👉 <b>First fix:</b> ${esc(PART_TIP[weak[0].id])}`);
   }
-  if (a.bait.length) lines.push(`⚠️ ${a.bait.length} scam-bait ${a.bait.length === 1 ? "token" : "tokens"}: never visit the sites in their names.`);
+  if (!a.hasValue && a.bait.length) lines.push(`⚠️ ${a.bait.length} scam-bait ${a.bait.length === 1 ? "token" : "tokens"}: never visit the sites in their names.`);
   lines.push("");
   lines.push(FOOT(r.fetchedAt));
   const url = link(site, `address=${encodeURIComponent(r.address)}`);
